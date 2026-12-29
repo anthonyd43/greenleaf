@@ -10,7 +10,7 @@ import { markVenmoRequested, togglePayment } from '@/lib/actions/cycle'
 import { formatCents } from '@/lib/money'
 import { PAYMENT_STATE, paymentState } from '@/lib/status'
 
-const SMALL = 'btn sm max-rail:min-h-10'
+const SMALL = 'btn sm'
 
 export function SettleRow({
   paymentId,

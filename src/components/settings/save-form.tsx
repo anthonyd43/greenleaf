@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { SubmitButton } from '@/components/absences/submit-button'
+import { SubmitButton } from '@/components/ui/submit-button'
 
 /** A form whose Save button shows it is working, then says "Saved" until the next edit. */
 export function SaveForm({
@@ -33,7 +33,7 @@ export function SaveForm({
     >
       {children}
       <div className="hstack mt-auto">
-        <SubmitButton className="btn glassy sm max-rail:min-h-10" pendingLabel="Saving…" aria-label={saveLabel}>
+        <SubmitButton className="btn glassy sm" pendingLabel="Saving…" aria-label={saveLabel}>
           Save
         </SubmitButton>
         {secondary}

@@ -38,7 +38,7 @@ export function SplitPanel({
         {cycle.status === 'open' && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
-            <button className="btn glassy block max-rail:min-h-10">
+            <button className="btn glassy block">
               <Check className="ic s16" />
               Confirm bill
             </button>

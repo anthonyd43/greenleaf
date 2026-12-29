@@ -101,14 +101,14 @@ export function EditBillForm({
           fields={{ id: bill.id }}
           message={<>Delete {utility.name} · <span className="num">{formatCents(bill.amountCents)}</span>?</>}
           confirmLabel="Delete"
-          triggerClassName="btn danger max-rail:min-h-10"
+          triggerClassName="btn danger"
         >
           <Trash2 className="ic s16" />
           Delete bill
         </ConfirmButton>
         <div className="hstack max-rail:flex-col-reverse max-rail:items-stretch">
-          <Link href="/bills" className="btn glassy max-rail:min-h-10">Cancel</Link>
-          <button type="submit" form={FORM_ID} className="btn primary max-rail:min-h-10">Save changes</button>
+          <Link href="/bills" className="btn glassy">Cancel</Link>
+          <button type="submit" form={FORM_ID} className="btn primary">Save changes</button>
         </div>
       </div>
     </Card>

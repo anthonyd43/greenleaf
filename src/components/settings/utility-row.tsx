@@ -28,7 +28,7 @@ function cadence(months: number): string {
 export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
   const [editing, setEditing] = useState(false)
   const formId = useId()
-  const splitLabel = u.owner != null ? `Personal · ${u.owner} pays` : u.splitMethod === 'even' ? 'Evenly' : 'By days home'
+  const splitLabel = u.owner != null ? `Personal · billed to ${u.owner}` : u.splitMethod === 'even' ? 'Evenly' : 'By days home'
   const notes = [
     u.deductFrom && `Taken out of ${u.deductFrom} before it is split`,
     u.fixedAmountCents != null && `${formatCents(u.fixedAmountCents)} added ${cadence(u.intervalMonths)}`,
@@ -84,7 +84,7 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
             saveLabel={`Save ${u.name}`}
             className="well flex flex-col gap-3.5 p-4"
             secondary={
-              <button type="button" className="btn ghost max-rail:min-h-10" onClick={() => setEditing(false)}>
+              <button type="button" className="btn ghost" onClick={() => setEditing(false)}>
                 Close
               </button>
             }
@@ -99,7 +99,7 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
                 <div className="field">
                   <span className="label">Split</span>
                   <input type="hidden" name="splitMethod" value={u.splitMethod} />
-                  <span className="t-sm c-2 py-2.5">Personal, {u.owner} pays all of it</span>
+                  <span className="t-sm c-2 py-2.5">Personal, billed to {u.owner} in full</span>
                 </div>
               ) : (
                 <label className="field">

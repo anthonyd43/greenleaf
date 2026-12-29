@@ -15,7 +15,7 @@ type BillRowData = Awaited<ReturnType<typeof listBills>>[number]
 function describe({ bill, utility }: BillRowData, ownerName: string | undefined): string {
   const draft = bill.status === 'draft' ? 'Draft' : null
   if (isPersonalUtility(utility)) {
-    return [draft, ownerName && `Owed by ${ownerName}`, 'not in the total'].filter(Boolean).join(' · ')
+    return [draft, ownerName && `Billed to ${ownerName}`, 'not in the total'].filter(Boolean).join(' · ')
   }
   const even = (bill.splitOverride ?? utility.splitMethod) === 'even'
   const period = bill.usageStart ? formatRange(bill.usageStart, bill.usageEnd) : bill.usagePeriodText

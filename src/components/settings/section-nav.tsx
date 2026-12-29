@@ -12,7 +12,7 @@ export function SectionNav({ sections }: { sections: { id: string; label: string
           href={`#${s.id}`}
           aria-current={current === s.id}
           onClick={() => setCurrent(s.id)}
-          className={`chip max-rail:min-h-10 ${current === s.id ? 'on' : ''}`}
+          className={`chip ${current === s.id ? 'on' : ''}`}
         >
           {s.label}
         </a>

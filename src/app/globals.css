@@ -358,7 +358,7 @@
     .card.flush > .card-h { padding: var(--space-4) var(--space-4) var(--space-3); }
     .row, .card-f { padding-left: var(--space-4); padding-right: var(--space-4); }
     .row [data-confirming] { gap: 8px; padding: 0 var(--space-4); }
-    [data-confirming] .btn { min-height: 40px; }
+    .btn, .chip { min-height: 40px; }
     .usage-h .seg > * { min-height: 40px; }
     .stepper .step span.lbl { display: none; }
     .stepper .step.now span.lbl { display: inline; }

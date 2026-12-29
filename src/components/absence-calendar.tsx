@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DaysHome } from '@/components/absences/days-home'
-import { SubmitButton } from '@/components/absences/submit-button'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Avatar } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
 import { listMonthDays, type AbsRange } from '@/lib/absence-month'
@@ -200,7 +200,7 @@ function RangeForm({
     <div className="mt-3">
       <button
         type="button"
-        className="btn ghost -ml-2 max-rail:min-h-10"
+        className="btn ghost -ml-2"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={onToggle}
@@ -230,7 +230,7 @@ function RangeForm({
           </label>
           <div className="col-span-full flex items-center justify-between gap-3">
             <p className="help">{blocked ? 'Save or reset the tapped days first.' : `Adds one trip for ${firstName}.`}</p>
-            <SubmitButton className="btn glassy sm max-rail:min-h-10" pendingLabel="Adding…" disabled={blocked}>
+            <SubmitButton className="btn glassy sm" pendingLabel="Adding…" disabled={blocked}>
               Add trip
             </SubmitButton>
           </div>
@@ -289,7 +289,7 @@ export function AbsenceCalendar({
                         aria-pressed={on}
                         disabled={dirty}
                         onClick={() => setHousemateId(h.id)}
-                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-rail:min-h-10 max-rail:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
+                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-rail:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
                       >
                         <Avatar
                           name={h.name}

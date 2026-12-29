@@ -55,7 +55,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
               The cycle must be reopened to change this bill. Reopening clears paid and requested marks.
             </p>
           </div>
-          <Link href={`/cycles/${cycle.id}`} className="btn glassy max-rail:min-h-10 max-rail:w-full">
+          <Link href={`/cycles/${cycle.id}`} className="btn glassy max-rail:w-full">
             Go to {month ? cycleName.split(' ')[0] : 'cycle'}
             <ArrowRight className="ic s16" />
           </Link>

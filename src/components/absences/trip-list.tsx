@@ -41,7 +41,7 @@ export function TripList({ trips }: { trips: Trip[] }) {
                 type="button"
                 aria-pressed={filter === id}
                 onClick={() => setPicked(id)}
-                className={`chip max-rail:min-h-10 ${filter === id ? 'on' : ''}`}
+                className={`chip ${filter === id ? 'on' : ''}`}
               >
                 {label}
               </button>

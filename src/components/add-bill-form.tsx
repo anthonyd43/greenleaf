@@ -62,7 +62,7 @@ export function AddBillForm({
 
   return (
     <>
-      <button type="button" className="btn primary block only-m min-h-10" onClick={() => setOpen(true)}>
+      <button type="button" className="btn primary block only-m" onClick={() => setOpen(true)}>
         <Plus className="ic s16" />
         Add bill
       </button>
@@ -108,7 +108,6 @@ export function AddBillForm({
 function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
   const [utilityId, setUtilityId] = useState(utilities[0]?.id)
   const [even, setEven] = useState(false)
-  const [resets, setResets] = useState(0)
   const [added, setAdded] = useState<string | null>(null)
   const usage = cycleUsageDefaults(cycle.label)
   const last = utilityId != null ? lastAmounts[utilityId] : undefined
@@ -122,9 +121,6 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
   return (
     <form
       action={addBill}
-      // A form reset blanks the month picker's select while its state keeps the value, so remount
-      // it once the reset has run.
-      onReset={() => setTimeout(() => setResets(n => n + 1))}
       className="flex flex-col gap-4 max-rail:gap-2.5"
     >
       <input type="hidden" name="cycleId" value={cycle.id} />
@@ -140,7 +136,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
               type="button"
               aria-pressed={u.id === utilityId}
               onClick={() => setUtilityId(u.id)}
-              className={`chip max-rail:min-h-10 max-rail:px-3 ${u.id === utilityId ? 'on' : ''}`}
+              className={`chip max-rail:px-3 ${u.id === utilityId ? 'on' : ''}`}
             >
               <UtilityIcon name={u.name} size={14} />
               {u.name}
@@ -171,7 +167,6 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
       </div>
 
       <UsagePeriodInput
-        key={resets}
         defaultMonth={usage?.month}
         defaultStart={usage?.start}
         defaultEnd={usage?.end}

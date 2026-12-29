@@ -1,5 +1,5 @@
 import { LogOut } from 'lucide-react'
-import { SubmitButton } from '@/components/absences/submit-button'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { SaveForm } from '@/components/settings/save-form'
 import { SectionNav } from '@/components/settings/section-nav'
 import { UtilityRow } from '@/components/settings/utility-row'
@@ -109,7 +109,7 @@ export default async function SettingsPage() {
               <div className="t-cap c-2 break-words">{viewer.email} · signed in with Google</div>
             </div>
             <form action={signOutAction} className="max-rail:mt-1 max-rail:w-full">
-              <SubmitButton className="btn glassy max-rail:min-h-10 max-rail:w-full" pendingLabel="Signing out…">
+              <SubmitButton className="btn glassy max-rail:w-full" pendingLabel="Signing out…">
                 <LogOut className="ic s16" />
                 Sign out
               </SubmitButton>

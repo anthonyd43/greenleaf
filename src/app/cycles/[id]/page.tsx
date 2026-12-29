@@ -142,7 +142,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
               message={`Reopen ${cycleName(cycle.label)}?`}
               confirmLabel="Yes, reopen"
               cancelLabel="Keep it"
-              triggerClassName="btn danger sm max-rail:min-h-10 max-rail:w-full"
+              triggerClassName="btn danger sm max-rail:w-full"
             >
               Reopen {cycleShortName(cycle.label)}
             </ConfirmButton>

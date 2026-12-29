@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -28,10 +28,21 @@ export function MonthYearInput({
   const [month, setMonth] = useState(defaultMonth?.slice(5, 7) ?? '')
   const [year, setYear] = useState(defaultMonth?.slice(0, 4) ?? '')
   const value = month && /^\d{4}$/.test(year) ? `${year}-${month}` : ''
+  // A form reset (React runs one after a form action) blanks the select in the DOM while the
+  // state keeps the month, so remount the fields once the reset has run.
+  const [resets, setResets] = useState(0)
+  const hidden = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const form = hidden.current?.form
+    if (!form) return
+    const onReset = () => setTimeout(() => setResets(n => n + 1))
+    form.addEventListener('reset', onReset)
+    return () => form.removeEventListener('reset', onReset)
+  }, [])
 
   return (
-    <div className="month-year">
-      <input type="hidden" name={name} value={value} />
+    <div className="month-year" key={resets}>
+      <input ref={hidden} type="hidden" name={name} value={value} />
       <label className="field">
         <span className="label">Month</span>
         <select
