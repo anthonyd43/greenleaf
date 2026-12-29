@@ -130,7 +130,7 @@ Drive the UI in a browser. In the Claude desktop app that is the browser pane (`
 
 | Route | Screen |
 | --- | --- |
-| `/` | Overview: your share, what needs attention (dues to collect, a cycle to finalize, a missing Venmo username), bills this cycle, household spending |
+| `/` | Overview: your share, the utility trends chart, bills this cycle |
 | `/bills`, `/bills?add=1` | Bills of the open cycle, with the Add a bill form (beside the list at desktop width; `?add=1` opens it as a sheet when narrow) |
 | `/bills/<id>` | Edit one bill and see how it splits |
 | `/cycles` | Cycles that need settling, the current cycle, settled cycles; start the next cycle when none is open |
@@ -222,6 +222,6 @@ Environment: `VERIFY_APP_DIR`, `VERIFY_NAME`, `VERIFY_APP_PORT`, `VERIFY_PG_PORT
 
 Run end to end on 2026-12-28 on this Mac (macOS, Homebrew Postgres 16.14, Node 24, Next 16.4.6) at revision `7b1795a`: launch from nothing, doctor, the add-a-bill journey, evidence, cleanup, evidence still present. Also observed: a second instance from a temporary worktree, `serve --prod` beside a dev server of the same checkout, the refusal to start a second dev server, and `VERIFY_MONTH`.
 
-Re-driven on 2026-12-28 at revision `114d757`, after the Leaf redesign: all five feature files at 1280px in the browser pane, and `shot` in both colour schemes.
+Re-driven on 2026-12-28 at revision `114d757`, after the Leaf redesign: all five feature files at 1280px in the browser pane, and `shot` in both colour schemes. Later that day Overview lost its `Needs attention` and `Household spending` cards; only the lines that named them were re-read.
 
 Not run: the feature recipes in the narrow layout, any other machine or operating system, driving through Claude in Chrome, and the steps marked `(unproven)` in the feature files. Keep the map current with `/maintain-verification-skill`.

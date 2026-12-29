@@ -57,4 +57,4 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Absences](./absences.md) covers logging days away on the calendar, the days-home tally, and trips.
 - [Household settings](./settings.md) covers housemate details, inviting and removing housemates, utilities, and sign out.
 
-Not mapped yet: the `Household spending` card on Overview, the sign-in page and its error states, the narrow (phone) layout below 841px, the dark colour scheme beyond `shot --scheme dark`, and the paused state of inviting and removing housemates that exists only with imported cycles.
+Not mapped yet: the `Utility trends` chart on Overview (its utility buttons, hover readout and `Cycles shown` slider), the sign-in page and its error states, the narrow (phone) layout below 841px, the dark colour scheme beyond `shot --scheme dark`, and the paused state of inviting and removing housemates that exists only with imported cycles.
