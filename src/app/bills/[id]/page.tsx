@@ -5,8 +5,7 @@ import { BillSummary } from '@/components/bills/bill-summary'
 import { EditBillForm } from '@/components/bills/edit-bill-form'
 import { SplitPanel } from '@/components/bills/split-panel'
 import { Card } from '@/components/ui/card'
-import { labelToMonth } from '@/lib/cycle-month'
-import { formatMonth } from '@/lib/dates'
+import { cycleName, cycleShortName } from '@/lib/cycle-month'
 import { getBill, getCycleBreakdown, listUtilities } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 import { getViewer } from '@/lib/viewer'
@@ -25,8 +24,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
   if (!data) notFound()
 
   const { cycle } = data
-  const month = labelToMonth(cycle.label)
-  const cycleName = month ? formatMonth(month) : cycle.label
+  const name = cycleName(cycle.label)
   const locked = cycle.status !== 'open'
 
   return (
@@ -38,7 +36,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
             Bills
           </Link>
           <h1 className="t-title">Edit bill</h1>
-          <p className="sub">{row.utility.name} · {cycleName}</p>
+          <p className="sub">{row.utility.name} · {name}</p>
         </div>
       </div>
 
@@ -49,14 +47,14 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
           </span>
           <div className="min-w-0 flex-1">
             <p className="t-card">
-              {cycleName} is {CYCLE_STATUS[cycle.status === 'settled' ? 'settled' : 'finalized'].label.toLowerCase()}, so its bills are locked.
+              {name} is {CYCLE_STATUS[cycle.status === 'settled' ? 'settled' : 'finalized'].label.toLowerCase()}, so its bills are locked.
             </p>
             <p className="t-sm c-2 mt-1">
               The cycle must be reopened to change this bill. Reopening clears paid and requested marks.
             </p>
           </div>
           <Link href={`/cycles/${cycle.id}`} className="btn glassy max-rail:w-full">
-            Go to {month ? cycleName.split(' ')[0] : 'cycle'}
+            Go to {cycleShortName(cycle.label)}
             <ArrowRight className="ic s16" />
           </Link>
         </Card>
@@ -67,7 +65,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
           {locked ? <BillSummary row={row} /> : <EditBillForm key={row.bill.id} row={row} utilities={utilities} />}
         </div>
         <div className="side rail:w-[380px]">
-          <SplitPanel data={data} billId={billId} cycleName={cycleName} viewerId={viewer?.housemate?.id} />
+          <SplitPanel data={data} billId={billId} cycleName={name} viewerId={viewer?.housemate?.id} />
         </div>
       </div>
     </>

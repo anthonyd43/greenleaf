@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 import { finalizeCycle } from '@/lib/actions/cycle'
-import { labelToMonth } from '@/lib/cycle-month'
+import { cycleShortName, labelToMonth } from '@/lib/cycle-month'
 import { listAbsences } from '@/lib/queries'
 import type { getCycleBreakdown } from '@/lib/queries'
-import { awayDaysInMonth, billsMissingUsage, cycleShortName } from '@/components/cycles/facts'
+import { awayDaysInMonth, billsMissingUsage } from '@/components/cycles/facts'
 import { FinalizeButton } from '@/components/cycles/finalize-button'
 
 type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>

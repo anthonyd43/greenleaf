@@ -9,9 +9,8 @@ import { SpendingCard } from '@/components/overview/spending-card'
 import { ToCollectCard } from '@/components/overview/to-collect-card'
 import { StartCycleCard } from '@/components/start-cycle-card'
 import { PageHeader } from '@/components/ui/page-header'
-import { daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
+import { cycleName, cycleShortName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
-import { formatMonth } from '@/lib/dates'
 import {
   getCycleBreakdown, getOpenCycle, getUtilityTrends, listAbsences, listCycles, listPayments,
 } from '@/lib/queries'
@@ -19,11 +18,6 @@ import { CYCLE_STATUS } from '@/lib/status'
 import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
-
-function cycleName(label: string) {
-  const month = labelToMonth(label)
-  return month ? formatMonth(month) : label
-}
 
 export default async function Overview() {
   const [viewer, cycles, open, trends, absenceRows] = await Promise.all([
@@ -50,7 +44,6 @@ export default async function Overview() {
 
   const month = labelToMonth(cycle.label)
   const name = cycleName(cycle.label)
-  const shortName = month ? name.split(' ')[0] : name
   const daysLeft = month ? daysLeftInMonth(month, new Date().toISOString().slice(0, 10)) : null
   const sub = isOpen
     ? [name, `cycle #${cycle.cycleNumber}`, daysLeft != null ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : null]
@@ -104,7 +97,7 @@ export default async function Overview() {
 
         <div className="side">
           <HousematesCard
-            caption={`${shortName} ${isOpen || data.estimated ? 'estimate' : 'dues'}`}
+            caption={`${cycleShortName(cycle.label)} ${isOpen || data.estimated ? 'estimate' : 'dues'}`}
             month={month}
             housemates={housemates}
             dues={dues}

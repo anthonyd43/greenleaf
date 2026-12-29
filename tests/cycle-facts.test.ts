@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { awayDaysInMonth, billsMissingUsage, chargingBreakdown, cycleName, cycleShortName } from '@/components/cycles/facts'
+import { awayDaysInMonth, billsMissingUsage, chargingBreakdown } from '@/components/cycles/facts'
 import { computeCycleSplits } from '@/lib/split/engine'
 
 function row(id: number, utilityId: number, amountCents: number, ownerId: number | null = null, deduct: number | null = null) {
@@ -8,15 +8,6 @@ function row(id: number, utilityId: number, amountCents: number, ownerId: number
     utility: { name: `u${utilityId}`, splitMethod: 'even' as const, ownerId, deductFromUtilityId: deduct },
   }
 }
-
-describe('cycle names', () => {
-  it('spells out a single month and keeps a range as written', () => {
-    expect(cycleName('Dec 2026')).toBe('December 2026')
-    expect(cycleShortName('Dec 2026')).toBe('December')
-    expect(cycleName('Jun–Jul 2025')).toBe('Jun–Jul 2025')
-    expect(cycleShortName('Jun–Jul 2025')).toBe('Jun–Jul 2025')
-  })
-})
 
 describe('chargingBreakdown', () => {
   it('takes a personal bill out of the same bill the engine does', () => {

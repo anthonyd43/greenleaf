@@ -6,7 +6,7 @@ import { LoaderCircle, Plus, X } from 'lucide-react'
 import { createBill } from '@/lib/actions/bills'
 import { UtilityIcon } from '@/components/ui/utility-icon'
 import { UsagePeriodInput } from '@/components/ui/usage-period-input'
-import { cycleUsageDefaults, labelToMonth, monthToLabel } from '@/lib/cycle-month'
+import { cycleAbbreviation, cycleUsageDefaults } from '@/lib/cycle-month'
 import type { LastAmount } from '@/lib/last-bill'
 import { formatCents, parseAmountToCents } from '@/lib/money'
 
@@ -20,11 +20,6 @@ function watchPhone(onChange: () => void) {
 
 function useIsPhone(): boolean {
   return useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false)
-}
-
-function shortLabel(label: string): string {
-  const month = labelToMonth(label)
-  return month ? monthToLabel(month) : label
 }
 
 type ComposerProps = {
@@ -154,7 +149,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
           </label>
           {last && (
             <span className="t-cap c-2 num">
-              Last: {formatCents(last.amountCents)} · {shortLabel(last.cycleLabel)}
+              Last: {formatCents(last.amountCents)} · {cycleAbbreviation(last.cycleLabel)}
             </span>
           )}
         </div>

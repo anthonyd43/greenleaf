@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { MonthYearInput } from '@/components/ui/month-year-input'
 import { createCycle } from '@/lib/actions/bills'
-import { defaultNewCycleMonth, labelToMonth } from '@/lib/cycle-month'
+import { cycleShortName, defaultNewCycleMonth } from '@/lib/cycle-month'
 import { formatMonth } from '@/lib/dates'
 import { listCycles } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
@@ -11,7 +11,6 @@ import { CYCLE_STATUS } from '@/lib/status'
 export async function StartCycleCard() {
   const [latest] = await listCycles()
   const month = defaultNewCycleMonth(latest?.label, new Date().toISOString().slice(0, 10))
-  const latestMonth = latest ? labelToMonth(latest.label) : null
 
   return (
     <Card variant="accent" className="flex flex-col gap-4 p-6 max-rail:p-5">
@@ -19,8 +18,7 @@ export async function StartCycleCard() {
         <span className="t-over">Between cycles</span>
         {latest && (
           <Badge variant={CYCLE_STATUS[latest.status].badge}>
-            {latestMonth ? formatMonth(latestMonth).split(' ')[0] : latest.label}{' '}
-            {CYCLE_STATUS[latest.status].label.toLowerCase()}
+            {cycleShortName(latest.label)} {CYCLE_STATUS[latest.status].label.toLowerCase()}
           </Badge>
         )}
       </div>

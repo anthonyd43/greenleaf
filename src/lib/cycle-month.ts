@@ -1,3 +1,4 @@
+import { formatMonth } from '@/lib/dates'
 import { monthToRange, parseCycleLabel } from '@/lib/usage-period'
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -20,6 +21,28 @@ function parseMonth(month: string): { year: number; month: number } {
 export function labelToMonth(label: string): string | null {
   const parsed = parseCycleLabel(label)
   return parsed ? `${parsed.year}-${pad2(parsed.month)}` : null
+}
+
+/** 'YYYY-MM' of a label that is one month; null for a range such as 'Jun–Jul 2025'. */
+function singleMonth(label: string): string | null {
+  return /^[A-Za-z]+ \d{4}$/.test(label.trim()) ? labelToMonth(label) : null
+}
+
+/** What every screen calls a cycle: 'December 2026', or the label as written when it is not one month. */
+export function cycleName(label: string): string {
+  const month = singleMonth(label)
+  return month ? formatMonth(month) : label
+}
+
+/** The cycle's name in running text: 'December'. */
+export function cycleShortName(label: string): string {
+  return singleMonth(label) ? cycleName(label).split(' ')[0] : label
+}
+
+/** The cycle's name where space is tight: 'Dec 2026'. */
+export function cycleAbbreviation(label: string): string {
+  const month = singleMonth(label)
+  return month ? monthToLabel(month) : label
 }
 
 /** 'YYYY-MM' → the label a cycle for that month gets, e.g. '2026-11' → 'Nov 2026'. */

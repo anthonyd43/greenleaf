@@ -6,20 +6,14 @@ import { StartCycleCard } from '@/components/start-cycle-card'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
-import { labelToMonth } from '@/lib/cycle-month'
+import { cycleName } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
-import { formatMonth } from '@/lib/dates'
 import { lastAmountsByUtility } from '@/lib/last-bill'
 import { formatCents } from '@/lib/money'
 import { getOpenCycle, listBills, listCycles, listHousemates, listUtilities } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 
 export const dynamic = 'force-dynamic'
-
-function cycleName(label: string): string {
-  const month = labelToMonth(label)
-  return month ? formatMonth(month) : label
-}
 
 export default async function BillsPage({
   searchParams,

@@ -1,6 +1,4 @@
 import { isPersonalUtility } from '@/lib/cycle-total'
-import { labelToMonth } from '@/lib/cycle-month'
-import { formatMonth } from '@/lib/dates'
 import { inclusiveDays } from '@/lib/split/engine'
 import { monthToRange } from '@/lib/usage-period'
 
@@ -20,16 +18,6 @@ type BillRow = {
     ownerId: number | null
     deductFromUtilityId: number | null
   }
-}
-
-export function cycleName(label: string): string {
-  const month = /^[A-Za-z]+\.? \d{4}$/.test(label.trim()) ? labelToMonth(label) : null
-  return month ? formatMonth(month) : label
-}
-
-export function cycleShortName(label: string): string {
-  const name = cycleName(label)
-  return name === label && !/^[A-Za-z]+ \d{4}$/.test(name) ? name : name.split(' ')[0]
 }
 
 export function chargingBreakdown(rows: BillRow[]) {
