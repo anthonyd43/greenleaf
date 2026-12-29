@@ -1,18 +1,22 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { auth } from '@/auth'
-import { finalizeCycle, markVenmoRequested, reopenCycle } from '@/lib/actions/cycle'
+import { ArrowLeft, TriangleAlert } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
+import { reopenCycle } from '@/lib/actions/cycle'
+import { summarizePayments } from '@/lib/collection'
+import { cycleTotalCents } from '@/lib/cycle-total'
 import { formatCents } from '@/lib/money'
 import { getCycleBreakdown } from '@/lib/queries'
-import { cycleTotalCents, isPersonalUtility } from '@/lib/cycle-total'
+import { CYCLE_STATUS } from '@/lib/status'
 import { venmoRequestLink } from '@/lib/venmo'
-import { VenmoButton } from '@/components/venmo-button'
-import { MarkPaidToggle } from '@/components/mark-paid-toggle'
-import { Card } from '@/components/ui/card'
+import { getViewer } from '@/lib/viewer'
+import { ConfirmButton } from '@/components/confirm-button'
+import { billsMissingUsage, cycleName, cycleShortName } from '@/components/cycles/facts'
+import { FinalizeChecklist } from '@/components/cycles/finalize-checklist'
+import { SettleRow } from '@/components/cycles/settle-row'
+import { Splits } from '@/components/cycles/splits'
 import { Badge } from '@/components/ui/badge'
-import { Avatar } from '@/components/ui/avatar'
-import { IconSquare } from '@/components/ui/icon-square'
-import { pillSolid } from '@/components/ui/classes'
+import { CycleStepper } from '@/components/ui/cycle-stepper'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,170 +24,140 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const { id } = await params
   const cycleId = Number(id)
   if (!Number.isFinite(cycleId)) notFound()
-  const [data, session] = await Promise.all([getCycleBreakdown(cycleId), auth()])
+  const [data, viewer] = await Promise.all([getCycleBreakdown(cycleId), getViewer()])
   if (!data) notFound()
-  const { cycle, billRows, housemates, splits, dues, payments, estimated } = data
-  const confirmed = billRows.filter(r => r.bill.status === 'confirmed')
-  const total = cycleTotalCents(billRows)
-  const hasPersonalBills = confirmed.some(r => isPersonalUtility(r.utility))
-  const duesTotal = dues.reduce((a, d) => a + d.amountDueCents, 0)
-  // Shares are rounded up, so dues can come to a few cents more than the bills.
-  const roundedUp = duesTotal - total
-  const myEmail = session?.user?.email?.toLowerCase()
-  const me = myEmail ? housemates.find(h => h.email.toLowerCase() === myEmail) : undefined
+  const { cycle, billRows, housemates, dues, payments, estimated } = data
+  const meId = viewer?.housemate?.id
   const isOpen = cycle.status === 'open'
+  const confirmed = billRows.filter(r => r.bill.status === 'confirmed').length
+  const myDue = dues.find(d => d.housemateId === meId)?.amountDueCents
+  const collection = payments.length > 0 ? summarizePayments(payments) : null
+  const note = `Greenleaf utilities — ${cycle.label} (cycle ${cycle.cycleNumber})`
 
   return (
-    <div className="mx-auto max-w-[940px] space-y-5">
-      <Link href="/cycles" className="text-[13px] text-ink-2 transition-colors duration-150 hover:text-accent">
-        ← All cycles
-      </Link>
+    <div className="mx-auto flex max-w-[1040px] flex-col gap-5 max-rail:gap-4">
+      <div>
+        <Link href="/cycles" className="link max-rail:min-h-10">
+          <ArrowLeft className="ic s14" />
+          All cycles
+        </Link>
+      </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="page-h">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[26px] font-semibold leading-tight text-ink">{cycle.label}</h1>
-            <Badge variant={isOpen ? 'open' : 'settled'}>{isOpen ? 'open' : 'settled'}</Badge>
+          <div className="hstack wrap">
+            <h1 className="t-title">{cycleName(cycle.label)}</h1>
+            <Badge variant={CYCLE_STATUS[cycle.status].badge}>{CYCLE_STATUS[cycle.status].label}</Badge>
           </div>
-          <p className="mt-1 text-[13px] text-ink-2">
-            Cycle #{cycle.cycleNumber}
-            {isOpen && ' · live preview — splits recompute as bills land'}
-            {estimated && ' · estimated from imported data'}
+          <p className="sub">
+            Cycle #{cycle.cycleNumber} ·{' '}
+            {isOpen
+              ? 'live estimate · recalculates as bills and absences change'
+              : estimated
+                ? 'estimated from imported data'
+                : 'amounts frozen'}
           </p>
         </div>
-        {isOpen && (
-          <form action={finalizeCycle}>
-            <input type="hidden" name="cycleId" value={cycle.id} />
-            <button className={pillSolid}>Finalize cycle</button>
-          </form>
+      </div>
+
+      <div className="glass px-5 py-4 max-rail:px-4 max-rail:py-3.5">
+        <CycleStepper status={cycle.status} />
+      </div>
+
+      <div className="grid-3 max-rail:grid-cols-2">
+        <Stat label="Household total" className={collection ? undefined : 'max-rail:col-span-2'}>
+          {formatCents(cycleTotalCents(billRows))}
+        </Stat>
+        {collection && (
+          <Stat label="Collected" className="max-rail:order-1 max-rail:col-span-2">
+            {formatCents(collection.paidCents)}{' '}
+            <span className="c-2 text-sm font-medium tracking-normal">of {formatCents(collection.dueCents)}</span>
+          </Stat>
+        )}
+        {myDue != null && <Stat label="Your share">{formatCents(myDue)}</Stat>}
+        {!collection && (
+          <Stat label="Bills">
+            {confirmed} <span className="c-2 text-sm font-medium tracking-normal">confirmed</span>
+          </Stat>
         )}
       </div>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            <tr className="text-left text-[11px] uppercase tracking-[0.08em] text-ink-2">
-              <th className="px-5 py-3 font-medium">Bill</th>
-              <th className="px-5 py-3 font-medium">Amount</th>
-              {housemates.map(h => (
-                <th key={h.id} className="px-5 py-3 font-medium">{h.name.split(' ')[0]}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {confirmed.map(({ bill, utility }) => (
-              <tr key={bill.id}>
-                <td className="px-5 py-3">
-                  <span className="flex items-center gap-3">
-                    <IconSquare name={utility.name} />
-                    <span className="font-medium text-ink">{utility.name}</span>
-                  </span>
-                </td>
-                <td className="px-5 py-3 tabular-nums text-ink">{formatCents(bill.amountCents)}</td>
-                {housemates.map(h => {
-                  const s = splits.find(x => x.billId === bill.id && x.housemateId === h.id)
-                  return (
-                    <td key={h.id} className="px-5 py-3 tabular-nums text-ink">
-                      {s ? formatCents(s.amountCents) : '—'}
-                      {s?.daysPresent != null && (
-                        <span className="text-xs text-ink-3"> ({s.daysPresent}d)</span>
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-            <tr className="bg-accent/5 font-semibold">
-              <td className="px-5 py-3 text-ink">Total</td>
-              <td className="px-5 py-3 tabular-nums text-ink">{formatCents(total)}</td>
-              {housemates.map(h => (
-                <td
-                  key={h.id}
-                  className={`px-5 py-3 tabular-nums ${h.id === me?.id ? 'text-mint' : 'text-ink'}`}
-                >
-                  {formatCents(dues.find(d => d.housemateId === h.id)?.amountDueCents ?? 0)}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-        <p className="border-t border-line px-5 py-3 text-xs text-ink-3">
-          Sanity check: dues sum to {formatCents(duesTotal)} vs bills total {formatCents(total)}.
-          {roundedUp > 0 &&
-            ` The ${roundedUp < 100 ? `${roundedUp}¢` : formatCents(roundedUp)} difference is rounding: each share is rounded up to the cent so equal shares stay equal.`}
-          {hasPersonalBills && ' Personal bills are paid by their owner and are not added to the total.'}
-        </p>
-      </Card>
-
-      {estimated ? (
-        <Card>
-          <p className="text-sm text-ink-2">
-            Imported cycle — dues are estimated from sheet data and current absences.
-          </p>
-        </Card>
-      ) : (
-        <Card className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-3.5 pt-5">
-            <h2 className="text-[15px] font-semibold text-ink">Pay dues</h2>
-            {isOpen && <span className="text-xs text-ink-3">Venmo requests unlock after finalizing</span>}
+      {!isOpen && !estimated && payments.length > 0 && (
+        <section className="glass card flush" aria-label="Settle up">
+          <div className="card-h">
+            <div>
+              <h2 className="t-card">Settle up</h2>
+              <p className="t-cap c-2 mt-0.5">Requests open Venmo with the amount and note filled in</p>
+            </div>
           </div>
-          <div className="space-y-2 px-5 pb-5">
-            {isOpen
-              ? dues.map(d => {
-                  const mate = housemates.find(h => h.id === d.housemateId)
-                  if (!mate) return null
-                  return (
-                    <div key={d.housemateId} className="flex items-center gap-3 rounded-[14px] bg-raised-2 px-4 py-3">
-                      <Avatar name={mate.name} me={mate.id === me?.id} />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
-                        {mate.name}{mate.id === me?.id ? ' · you' : ''}
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums text-ink">{formatCents(d.amountDueCents)}</span>
-                      <Badge variant="pending">pending</Badge>
-                    </div>
-                  )
-                })
-              : payments.map(p => {
-                  const mate = housemates.find(h => h.id === p.housemateId)
-                  if (!mate) return null
-                  const note = `Greenleaf utilities — ${cycle.label} (cycle ${cycle.cycleNumber})`
-                  return (
-                    <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-[14px] bg-raised-2 px-4 py-3">
-                      <Avatar name={mate.name} me={mate.id === me?.id} />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
-                        {mate.name}{mate.id === me?.id ? ' · you' : ''}
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums text-ink">{formatCents(p.amountDueCents)}</span>
-                      <Badge variant={p.paid ? 'paid' : p.venmoRequested ? 'requested' : 'pending'}>
-                        {p.paid ? 'paid' : p.venmoRequested ? 'requested' : 'pending'}
-                      </Badge>
-                      {mate.venmoUsername ? (
-                        <VenmoButton
-                          href={venmoRequestLink(mate.venmoUsername, p.amountDueCents, note)}
-                          onTapAction={async () => {
-                            'use server'
-                            await markVenmoRequested(p.id)
-                          }}
-                        />
-                      ) : (
-                        <span className="text-xs text-ink-3">no venmo</span>
-                      )}
-                      <MarkPaidToggle paymentId={p.id} paid={p.paid} />
-                    </div>
-                  )
-                })}
+          <div className="rows border-t border-border-subtle">
+            {payments.map(p => {
+              const mate = housemates.find(h => h.id === p.housemateId)
+              if (!mate) return null
+              return (
+                <SettleRow
+                  key={p.id}
+                  paymentId={p.id}
+                  name={mate.name}
+                  me={mate.id === meId}
+                  amountDueCents={p.amountDueCents}
+                  paid={p.paid}
+                  venmoRequested={p.venmoRequested}
+                  venmoUsername={mate.venmoUsername}
+                  venmoHref={
+                    mate.venmoUsername ? venmoRequestLink(mate.venmoUsername, p.amountDueCents, note) : null
+                  }
+                />
+              )
+            })}
           </div>
-        </Card>
+        </section>
       )}
+
+      {estimated && (
+        <div className="glass card">
+          <p className="t-sm c-2">Imported cycle — dues are estimated from sheet data and current absences.</p>
+        </div>
+      )}
+
+      <Splits data={data} meId={meId} note={isOpen ? 'Live estimate' : estimated ? 'Estimate' : 'Frozen'} />
+
+      {isOpen && <FinalizeChecklist data={data} />}
 
       {!isOpen && (
-        <form action={reopenCycle}>
-          <input type="hidden" name="cycleId" value={cycle.id} />
-          <button className="text-xs text-danger/80 underline transition-colors duration-150 hover:text-danger">
-            Reopen cycle (recomputes splits)
-          </button>
-        </form>
+        <section
+          className="well flex items-center gap-3 px-5 py-3.5 max-rail:flex-wrap max-rail:items-start max-rail:p-4"
+          aria-label="Reopen cycle"
+        >
+          <TriangleAlert className="ic text-status-danger" />
+          <p className="t-sm c-2 min-w-0 flex-1">
+            Reopening clears paid and requested marks and recalculates every split.
+            {billsMissingUsage(billRows).length > 0 &&
+              ' Some bills have no usage period and will need one before it can be finalized again.'}
+          </p>
+          <div className="flex justify-end max-rail:w-full">
+            <ConfirmButton
+              action={reopenCycle}
+              fields={{ cycleId: cycle.id }}
+              message={`Reopen ${cycleName(cycle.label)}?`}
+              confirmLabel="Yes, reopen"
+              cancelLabel="Keep it"
+              triggerClassName="btn danger sm max-rail:min-h-10 max-rail:w-full"
+            >
+              Reopen {cycleShortName(cycle.label)}
+            </ConfirmButton>
+          </div>
+        </section>
       )}
+    </div>
+  )
+}
+
+function Stat({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={twMerge('glass min-w-0 px-5 py-4 max-rail:px-4 max-rail:py-3.5', className)}>
+      <div className="t-cap c-2">{label}</div>
+      <div className="money lg mt-1">{children}</div>
     </div>
   )
 }
