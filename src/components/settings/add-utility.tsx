@@ -31,6 +31,7 @@ export function AddUtility({ people }: { people: Person[] }) {
 
 function NewUtilityForm({ people, onClose }: { people: Person[]; onClose: () => void }) {
   const [ownerId, setOwnerId] = useState('')
+  const owner = people.find(p => String(p.id) === ownerId)
   return (
     <CreateForm
       action={createUtility}
@@ -48,6 +49,8 @@ function NewUtilityForm({ people, onClose }: { people: Person[]; onClose: () => 
     >
       <UtilityFields
         autoFocus
+        wideName
+        help="Leave the amount blank for a bill that changes each time. A fixed amount is added when the next cycle starts, not to one that is already open."
         split={
           <>
             <label className="field">
@@ -61,7 +64,14 @@ function NewUtilityForm({ people, onClose }: { people: Person[]; onClose: () => 
                 ))}
               </select>
             </label>
-            {ownerId === '' && <SplitSelect />}
+            {owner ? (
+              <div className="field">
+                <span className="label">Split</span>
+                <span className="t-sm c-2 py-2.5">Personal, billed to {owner.first} in full</span>
+              </div>
+            ) : (
+              <SplitSelect />
+            )}
           </>
         }
       />

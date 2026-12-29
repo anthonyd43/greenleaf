@@ -27,21 +27,28 @@ export function SplitSelect({ defaultValue = 'even' }: { defaultValue?: 'even' |
   )
 }
 
-/** The fields shared by editing and adding a utility. `split` is whatever sits between the name and the amount. */
+/**
+ * The fields shared by editing and adding a utility. `split` is whatever sits between the name and
+ * the amount; when it is two fields, `wideName` gives the name its own line so the grid stays even.
+ */
 export function UtilityFields({
   defaults = BLANK,
   split,
+  help,
+  wideName = false,
   autoFocus = false,
 }: {
   defaults?: UtilityDefaults
   split: React.ReactNode
+  help?: string
+  wideName?: boolean
   autoFocus?: boolean
 }) {
   const { name, fixedAmountCents, intervalMonths, portalUrl } = defaults
   return (
     <>
       <div className="grid-2 stack-m">
-        <label className="field">
+        <label className={wideName ? 'field col-span-full' : 'field'}>
           <span className="label">Name</span>
           <input name="name" defaultValue={name} className="input w-full" autoFocus={autoFocus} required />
         </label>
@@ -71,9 +78,10 @@ export function UtilityFields({
         </label>
       </div>
       <p className="help">
-        {fixedAmountCents != null
-          ? `${formatCents(fixedAmountCents)} is added when a cycle starts, ${cadence(intervalMonths)}.`
-          : 'Leave the amount blank for a bill that changes each time; you enter those yourself.'}
+        {help ??
+          (fixedAmountCents != null
+            ? `${formatCents(fixedAmountCents)} is added when a cycle starts, ${cadence(intervalMonths)}.`
+            : 'Leave the amount blank for a bill that changes each time; you enter those yourself.')}
       </p>
       <label className="field">
         <span className="label">Portal link</span>
