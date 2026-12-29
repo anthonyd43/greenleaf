@@ -27,7 +27,8 @@ export default async function SignIn({
   searchParams: Promise<{ error?: string }>
 }) {
   const { error } = await searchParams
-  const notice = !error ? null : error === 'AccessDenied' ? REFUSED : FAILED
+  const refused = error === 'AccessDenied'
+  const notice = !error ? null : refused ? REFUSED : FAILED
 
   return (
     <main className="relative z-[1] grid min-h-dvh grid-cols-2 max-rail:block max-rail:min-h-0">
@@ -52,7 +53,11 @@ export default async function SignIn({
           )}
           <form
             className="max-rail:w-full"
-            action={async () => { 'use server'; await signIn('google', { redirectTo: '/' }) }}
+            action={async () => {
+              'use server'
+              // Without the chooser, Google silently reuses the account that was just refused.
+              await signIn('google', { redirectTo: '/' }, refused ? { prompt: 'select_account' } : undefined)
+            }}
           >
             <button type="submit" className="btn primary mt-1 px-7 py-3.5 text-[15px] max-rail:w-full">
               {notice?.action ?? 'Continue with Google'}
