@@ -8,7 +8,7 @@ const REFUSED = {
   title: 'That Google account isn’t on the invite list.',
   body: (
     <>
-      It can’t sign in yet. Ask a housemate to add it in <span className="whitespace-nowrap">Settings → Housemates</span>,
+      It can’t sign in yet. Ask a housemate to set it as your email in <span className="whitespace-nowrap">Settings → Housemates</span>,
       then try again.
     </>
   ),
@@ -59,7 +59,7 @@ export default async function SignIn({
               <ArrowRight className="ic s16" />
             </button>
           </form>
-          <p className="t-cap c-3">Invite-only. Ask a housemate to add your email in Settings.</p>
+          <p className="t-cap c-3">Invite-only. A housemate sets your sign-in email in Settings.</p>
         </div>
       </div>
     </main>
