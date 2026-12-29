@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# greenleaf-verify: run Greenleaf against a throwaway local Postgres with invented data
+# and a test sign-in, so the real app can be driven without touching real data.
+#
+#   greenleaf-verify up [--reseed]     start Postgres, create + migrate + seed the database
+#   greenleaf-verify serve [--prod]    run the app in the foreground on the verify port
+#   greenleaf-verify doctor            read-only: is this instance worth driving?
+#   greenleaf-verify cookie [--js] [--as EMAIL]   test session cookie for a seeded housemate
+#   greenleaf-verify get PATH [--as EMAIL] [-o FILE]   fetch a signed-in page (read-only proof)
+#   greenleaf-verify shot PATH [-o FILE] [--as EMAIL] [--width N]   full-page PNG of a signed-in page
+#   greenleaf-verify sql 'QUERY'       query the verification database (side-effect proof)
+#   greenleaf-verify logs [N]          last N lines (default 80) of this instance's server log
+#   greenleaf-verify evidence SLUG     create and print a folder for this run's proof
+#   greenleaf-verify reset             wipe and reseed the database
+#   greenleaf-verify down [--purge]    stop what this harness started
+#   greenleaf-verify status            print paths, ports and URLs
+#
+# Environment (all optional):
+#   VERIFY_APP_DIR         checkout to run (default: the repo this script lives in). Use for a worktree.
+#   VERIFY_NAME            instance name (default: main). Own database, env, cookies and pid.
+#   VERIFY_APP_PORT        app port (default: 3210). Give each concurrent instance its own.
+#   VERIFY_PG_PORT         Postgres port (default: 54330), shared by all instances.
+#   VERIFY_CHROME          Chrome binary for `shot` (default: Google Chrome in /Applications).
+#   GREENLEAF_VERIFY_HOME  state folder (default: ~/.cache/greenleaf-verify).
+set -euo pipefail
+export LC_ALL=en_US.UTF-8
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT="$(cd "$SKILL_DIR/../../.." && pwd -P)"
+APP_DIR="$(cd "${VERIFY_APP_DIR:-$ROOT}" && pwd -P)"
+NAME="${VERIFY_NAME:-main}"
+PG_PORT="${VERIFY_PG_PORT:-54330}"
+APP_PORT="${VERIFY_APP_PORT:-3210}"
+HOME_DIR="${GREENLEAF_VERIFY_HOME:-$HOME/.cache/greenleaf-verify}"
+PGDATA="$HOME_DIR/pgdata"
+INST="$HOME_DIR/$NAME"
+DB="greenleaf_verify_$NAME"
+DB_URL="postgresql://postgres@127.0.0.1:$PG_PORT/$DB"
+# 127.0.0.1, not localhost: browser cookies are per host and ignore the port, so driving
+# "localhost" would overwrite the real sign-in cookie of a dev server on localhost:3000.
+BASE_URL="http://127.0.0.1:$APP_PORT"
+EVIDENCE_ROOT="$ROOT/.claude/verify-evidence"
+DEFAULT_USER="maya@example.test"
+COOKIE_NAME="authjs.session-token"
+
+die() { echo "greenleaf-verify: $*" >&2; exit 1; }
+[[ "$NAME" =~ ^[a-z0-9_]+$ ]] || die "VERIFY_NAME must match [a-z0-9_]+"
+[[ "$PG_PORT" =~ ^[0-9]+$ && "$APP_PORT" =~ ^[0-9]+$ ]] || die "ports must be numbers"
+
+need_tools() {
+  local t
+  for t in initdb pg_ctl psql createdb openssl curl node lsof; do
+    command -v "$t" >/dev/null || die "missing tool: $t (Postgres 16 comes from 'brew install postgresql@16')"
+  done
+  [ -x "$APP_DIR/node_modules/.bin/next" ] || die "no node_modules in $APP_DIR: run 'npm ci' there first"
+}
+
+pg_running() { pg_ctl -D "$PGDATA" status >/dev/null 2>&1; }
+pg_running_port() { sed -n 4p "$PGDATA/postmaster.pid" 2>/dev/null || true; }
+pg_start() {
+  mkdir -p "$HOME_DIR"
+  [ -f "$PGDATA/PG_VERSION" ] || initdb -D "$PGDATA" -U postgres --auth=trust >/dev/null
+  if pg_running; then
+    [ "$(pg_running_port)" = "$PG_PORT" ] || die "the harness Postgres is already running on port $(pg_running_port), not $PG_PORT. Unset VERIFY_PG_PORT or run 'down' first."
+    return
+  fi
+  pg_ctl -D "$PGDATA" -o "-p $PG_PORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" \
+    -l "$HOME_DIR/pg.log" -w start >/dev/null || die "Postgres did not start; see $HOME_DIR/pg.log (is port $PG_PORT taken?)"
+}
+psql_db() { psql -X -q -h 127.0.0.1 -p "$PG_PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 "$@"; }
+psql_admin() { psql -X -q -h 127.0.0.1 -p "$PG_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+
+listener_pid() { lsof -nP -iTCP:"$APP_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1 || true; }
+is_descendant() { # is_descendant CHILD ANCESTOR
+  local p="$1" hops=0
+  while [ -n "$p" ] && [ "$p" != "1" ] && [ "$hops" -lt 12 ]; do
+    [ "$p" = "$2" ] && return 0
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+    hops=$((hops + 1))
+  done
+  return 1
+}
+pid_cwd() { lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1; }
+app_pid() { cat "$INST/app.pid" 2>/dev/null || true; }
+app_is_ours() { # the listener on APP_PORT was started by this instance's `serve`
+  local l a; l="$(listener_pid)"; a="$(app_pid)"
+  [ -n "$l" ] && [ -n "$a" ] && kill -0 "$a" 2>/dev/null && is_descendant "$l" "$a"
+}
+
+cookie_value() { # cookie_value EMAIL
+  [ -f "$INST/cookies.json" ] || die "no test sessions yet: run 'greenleaf-verify up'"
+  node -e 'const c=require(process.argv[1]);const t=c[process.argv[2]];if(!t){console.error("no seeded housemate "+process.argv[2]+". Seeded: "+Object.keys(c).join(", "));process.exit(1)}process.stdout.write(t)' \
+    "$INST/cookies.json" "$1"
+}
+
+run_seed() {
+  local d="$APP_DIR/node_modules/.greenleaf-verify"
+  mkdir -p "$d" "$INST"
+  cp "$SKILL_DIR/lib/seed.ts" "$d/seed.ts"
+  (cd "$APP_DIR" && DATABASE_URL="$DB_URL" AUTH_SECRET="$(cat "$HOME_DIR/secret")" \
+    VERIFY_COOKIES_FILE="$INST/cookies.json" ./node_modules/.bin/tsx "$d/seed.ts")
+}
+
+cmd_up() {
+  local reseed=0; [ "${1:-}" = "--reseed" ] && reseed=1
+  need_tools
+  pg_start
+  psql_admin -tAc "select 1 from pg_database where datname='$DB'" | grep -q 1 \
+    || createdb -h 127.0.0.1 -p "$PG_PORT" -U postgres "$DB"
+  mkdir -p "$INST"
+  [ -f "$HOME_DIR/secret" ] || (umask 077 && openssl rand -base64 32 > "$HOME_DIR/secret")
+  (umask 077 && cat > "$INST/env" <<EOF
+DATABASE_URL='$DB_URL'
+AUTH_SECRET='$(cat "$HOME_DIR/secret")'
+AUTH_GOOGLE_ID='verify-not-real'
+AUTH_GOOGLE_SECRET='verify-not-real'
+AUTH_TRUST_HOST='true'
+EOF
+  )
+  (cd "$APP_DIR" && DATABASE_URL="$DB_URL" ./node_modules/.bin/drizzle-kit push --config=drizzle.config.ts --force) \
+    > "$INST/push.log" 2>&1 || die "schema push failed; see $INST/push.log"
+  local n; n="$(psql_db -tAc 'select count(*) from housemates')"
+  if [ "$reseed" = 1 ] || [ "$n" = "0" ] || [ ! -f "$INST/cookies.json" ]; then run_seed; else echo "database already seeded ($n housemates); 'reset' reseeds it"; fi
+  echo "ready: database $DB on 127.0.0.1:$PG_PORT"
+  echo "next:  greenleaf-verify serve   (or preview_start name=greenleaf-verify), then greenleaf-verify doctor"
+}
+
+cmd_serve() {
+  need_tools
+  [ -f "$INST/env" ] || die "run 'greenleaf-verify up' first"
+  pg_running || die "the harness Postgres is not running: run 'greenleaf-verify up'"
+  [ -z "$(listener_pid)" ] || die "port $APP_PORT is already in use (pid $(listener_pid)). Run 'doctor' to see whose it is, or set VERIFY_APP_PORT."
+  if [ "${1:-}" != "--prod" ] && [ -f "$APP_DIR/.next/dev/lock" ]; then
+    local held; held="$(node -e 'try{const l=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.kill(l.pid,0);console.log(l.appUrl+" (pid "+l.pid+")")}catch{}' "$APP_DIR/.next/dev/lock")"
+    [ -z "$held" ] || die "a dev server for this checkout is already running at $held. Next allows one dev server per checkout and it is not ours to stop. Use 'serve --prod', or verify a worktree with VERIFY_APP_DIR."
+  fi
+  set -a; . "$INST/env"; set +a
+  # Run the app the way a person's shell does. When Next sees an agent's environment,
+  # `next dev` writes an AGENTS.md into the checkout, which would leave the repo dirty.
+  unset AI_AGENT CLAUDECODE CLAUDE_CODE CLAUDE_CODE_IS_COWORK CODEX_CI CODEX_SANDBOX CODEX_THREAD_ID \
+    CURSOR_AGENT CURSOR_TRACE_ID CURSOR_EXTENSION_HOST_ROLE GEMINI_CLI OPENCODE_CLIENT \
+    ANTIGRAVITY_AGENT AUGMENT_AGENT COPILOT_MODEL COPILOT_ALLOW_ALL COPILOT_GITHUB_TOKEN REPL_ID
+  cd "$APP_DIR"
+  echo $$ > "$INST/app.pid"
+  : > "$INST/app.log"
+  exec > >(tee -a "$INST/app.log") 2>&1
+  if [ "${1:-}" = "--prod" ]; then
+    ./node_modules/.bin/next build
+    exec ./node_modules/.bin/next start -H 127.0.0.1 -p "$APP_PORT"
+  fi
+  exec ./node_modules/.bin/next dev -H 127.0.0.1 -p "$APP_PORT"
+}
+
+cmd_doctor() {
+  local ok=1 l a code body
+  say() { printf '%-9s %s\n' "$1" "$2"; }
+  bad() { say "FAIL" "$1"; ok=0; }
+  say "app dir" "$APP_DIR @ $(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo '?') ($(git -C "$APP_DIR" status --porcelain 2>/dev/null | wc -l | tr -d ' ') uncommitted files)"
+  say "next" "$(node -p "require('$APP_DIR/node_modules/next/package.json').version" 2>/dev/null || echo '?')"
+  if pg_running && [ "$(pg_running_port)" = "$PG_PORT" ]; then say "ok" "Postgres up on 127.0.0.1:$PG_PORT"; else bad "harness Postgres is not running on $PG_PORT (run 'up')"; fi
+  if [ "$ok" = 1 ] && psql_db -tAc "select 1 from housemates where email='$DEFAULT_USER'" 2>/dev/null | grep -q 1; then
+    say "ok" "database $DB is seeded ($(psql_db -tAc 'select count(*) from bill_cycles') cycles)"
+  else bad "database $DB is missing or not seeded (run 'up' or 'reset')"; fi
+  l="$(listener_pid)"; a="$(app_pid)"
+  if [ -z "$l" ]; then bad "nothing is listening on $BASE_URL (run 'serve')"
+  elif app_is_ours; then say "ok" "app pid $l on port $APP_PORT was started by this harness (serve pid $a)"
+  else bad "port $APP_PORT is held by pid $l, which this harness did not start. Do not drive it."; fi
+  if [ -n "$l" ]; then
+    [ "$(pid_cwd "$l")" = "$APP_DIR" ] && say "ok" "app runs from $APP_DIR" || bad "app runs from '$(pid_cwd "$l")', expected $APP_DIR"
+    code="$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$BASE_URL/signin" || true)"
+    [ "$code" = "200" ] && say "ok" "GET /signin -> 200" || bad "GET /signin -> $code"
+    body="$(curl -s -m 60 -w '\n%{http_code}' -b "$COOKIE_NAME=$(cookie_value "$DEFAULT_USER")" "$BASE_URL/settings" || true)"
+    code="${body##*$'\n'}"
+    if [ "$code" = "200" ] && printf '%s' "$body" | grep -q "$DEFAULT_USER"; then
+      say "ok" "signed-in /settings shows $DEFAULT_USER: the app reads the verification database with the harness secret"
+    else bad "signed-in /settings -> $code without $DEFAULT_USER: the app is NOT on the verification database or secret. Stop and do not drive it."; fi
+  fi
+  if [ "$ok" = 1 ]; then echo "DRIVABLE $BASE_URL"; else echo "NOT DRIVABLE"; exit 1; fi
+}
+
+cmd_cookie() {
+  local js=0 who="$DEFAULT_USER"
+  while [ $# -gt 0 ]; do case "$1" in --js) js=1 ;; --as) who="$2"; shift ;; *) die "cookie: unknown option $1" ;; esac; shift; done
+  local t; t="$(cookie_value "$who")"
+  if [ "$js" = 1 ]; then printf 'document.cookie = "%s=%s; path=/; max-age=86400; samesite=lax"; location.pathname\n' "$COOKIE_NAME" "$t"
+  else printf '%s=%s\n' "$COOKIE_NAME" "$t"; fi
+}
+
+cmd_get() {
+  [ $# -ge 1 ] || die "usage: get PATH [--as EMAIL] [-o FILE]"
+  local path="$1" who="$DEFAULT_USER" out="-"; shift
+  while [ $# -gt 0 ]; do case "$1" in --as) who="$2"; shift ;; -o) out="$2"; shift ;; *) die "get: unknown option $1" ;; esac; shift; done
+  [[ "$path" == /* ]] || die "PATH must start with /"
+  local code
+  code="$(curl -sS -m 90 -o "$out" -w '%{http_code}' -b "$COOKIE_NAME=$(cookie_value "$who")" "$BASE_URL$path")"
+  echo "GET $path as $who -> $code" >&2
+  [ "$code" = "200" ]
+}
+
+cmd_shot() {
+  [ $# -ge 1 ] || die "usage: shot PATH [-o FILE] [--as EMAIL] [--width N]"
+  local path="$1" who="$DEFAULT_USER" out="" width=1280; shift
+  while [ $# -gt 0 ]; do case "$1" in --as) who="$2"; shift ;; -o) out="$2"; shift ;; --width) width="$2"; shift ;; *) die "shot: unknown option $1" ;; esac; shift; done
+  [[ "$path" == /* ]] || die "PATH must start with /"
+  [ -n "$out" ] || die "shot: give -o FILE.png"
+  VERIFY_COOKIE="$COOKIE_NAME=$(cookie_value "$who")" node "$SKILL_DIR/lib/shot.mjs" "$BASE_URL$path" "$out" "$width"
+}
+
+cmd_sql() { [ $# -ge 1 ] || die "usage: sql 'QUERY'"; psql_db --csv -c "$1"; }
+
+cmd_logs() { [ -f "$INST/app.log" ] || die "no server log yet: run 'serve'"; tail -n "${1:-80}" "$INST/app.log"; }
+
+cmd_evidence() {
+  [ $# -ge 1 ] || die "usage: evidence SLUG"
+  [[ "$1" =~ ^[a-z0-9-]+$ ]] || die "SLUG must match [a-z0-9-]+"
+  local d="$EVIDENCE_ROOT/$(date +%Y%m%d-%H%M%S)-$1"
+  mkdir -p "$d"
+  {
+    echo "run: $1"
+    echo "date: $(date '+%Y-%m-%d %H:%M:%S %z')"
+    echo "app dir: $APP_DIR"
+    echo "revision: $(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || echo '?')"
+    echo "uncommitted files: $(git -C "$APP_DIR" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+    echo "url: $BASE_URL"
+    echo "database: $DB on 127.0.0.1:$PG_PORT (throwaway, invented data)"
+  } > "$d/meta.txt"
+  echo "$d"
+}
+
+cmd_reset() { need_tools; pg_running || die "run 'greenleaf-verify up' first"; run_seed; }
+
+cmd_down() {
+  local purge=0; [ "${1:-}" = "--purge" ] && purge=1
+  local a l; a="$(app_pid)"; l="$(listener_pid)"
+  if app_is_ours; then
+    kill "$l" 2>/dev/null || true
+    kill "$a" 2>/dev/null || true
+    echo "stopped the app this harness started (pids $a, $l)"
+  elif [ -n "$l" ]; then
+    echo "left pid $l on port $APP_PORT alone: this harness did not start it"
+  fi
+  rm -f "$INST/app.pid"
+  if [ "$purge" = 1 ] && pg_running; then
+    psql_admin -c "drop database if exists \"$DB\" with (force)" >/dev/null
+    rm -rf "$INST"
+    rm -rf "$APP_DIR/node_modules/.greenleaf-verify"
+    echo "dropped database $DB and removed $INST"
+  fi
+  local other=0 f
+  for f in "$HOME_DIR"/*/app.pid; do
+    [ -f "$f" ] && kill -0 "$(cat "$f")" 2>/dev/null && other=1
+  done
+  if pg_running; then
+    if [ "$other" = 1 ]; then echo "left Postgres running: another verify instance is still using it"
+    else pg_ctl -D "$PGDATA" -m fast -w stop >/dev/null && echo "stopped the harness Postgres"; fi
+  fi
+  echo "evidence is kept in $EVIDENCE_ROOT"
+}
+
+cmd_status() {
+  cat <<EOF
+app dir:   $APP_DIR
+instance:  $NAME
+app url:   $BASE_URL $( [ -n "$(listener_pid)" ] && echo "(listening, pid $(listener_pid))" || echo "(not running)")
+database:  $DB_URL $(pg_running && echo "(Postgres up)" || echo "(Postgres down)")
+state:     $INST
+evidence:  $EVIDENCE_ROOT
+EOF
+}
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  up) cmd_up "$@" ;;
+  serve) cmd_serve "$@" ;;
+  doctor) cmd_doctor ;;
+  cookie) cmd_cookie "$@" ;;
+  get) cmd_get "$@" ;;
+  shot) cmd_shot "$@" ;;
+  sql) cmd_sql "$@" ;;
+  logs) cmd_logs "$@" ;;
+  evidence) cmd_evidence "$@" ;;
+  reset) cmd_reset ;;
+  down) cmd_down "$@" ;;
+  status) cmd_status ;;
+  *) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "${BASH_SOURCE[0]}"; [ -z "$cmd" ] || exit 1 ;;
+esac

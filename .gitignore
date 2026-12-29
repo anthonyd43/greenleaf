@@ -45,4 +45,8 @@ next-env.d.ts
 scripts/sheet-data.local.ts
 docs/superpowers/
 docs/NEXT-STEPS.md
-.claude/
+# Claude Code: everything local except the shared verify skill
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
