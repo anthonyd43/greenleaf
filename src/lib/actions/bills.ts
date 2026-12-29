@@ -9,6 +9,8 @@ import { billCycles, bills, utilities } from '@/db/schema'
 import { parseAmountToCents } from '@/lib/money'
 import { monthToLabel } from '@/lib/cycle-month'
 import { FIXED_BILL_NOTE, fixedBillsDue } from '@/lib/fixed-bills'
+import { isRetiredUtility } from '@/lib/household'
+import { listHousemates } from '@/lib/queries'
 import { monthToRange } from '@/lib/usage-period'
 import { requireUser } from './guard'
 
@@ -53,14 +55,17 @@ export async function createCycle(formData: FormData) {
   // A cycle is one calendar month; its label is generated so every label parses the same way.
   const month = monthStr.parse(formData.get('month'))
   const label = monthToLabel(month)
-  const [existing, allUtilities, allBills] = await Promise.all([
+  const [existing, allUtilities, allBills, mates] = await Promise.all([
     db.select().from(billCycles),
     db.select().from(utilities),
     db.select({ utilityId: bills.utilityId, cycleId: bills.cycleId }).from(bills),
+    listHousemates(),
   ])
+  const activeIds = new Set(mates.map(h => h.id))
+  const billable = allUtilities.filter(u => !isRetiredUtility(u, activeIds))
   const next = Math.max(0, ...existing.map(c => c.cycleNumber)) + 1
   // Utilities with a fixed amount get their bill added here, so it does not have to be typed in.
-  const due = fixedBillsDue(allUtilities, allBills, existing, { cycleNumber: next, month })
+  const due = fixedBillsDue(billable, allBills, existing, { cycleNumber: next, month })
   await db.transaction(async tx => {
     const [cycle] = await tx.insert(billCycles).values({ cycleNumber: next, label }).returning({ id: billCycles.id })
     if (due.length > 0) {

@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { AddUtility } from '@/components/settings/add-utility'
 import { InviteCard } from '@/components/settings/invite-card'
 import { RemoveHousemate } from '@/components/settings/remove-housemate'
 import { SaveForm } from '@/components/settings/save-form'
@@ -12,8 +13,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { signOutAction } from '@/lib/actions/auth'
 import { updateHousemate } from '@/lib/actions/settings'
 import { cycleName } from '@/lib/cycle-month'
-import { removalBlock } from '@/lib/household'
-import { getOpenCycle, listHousemates, listOpenPersonalBills, listUtilities } from '@/lib/queries'
+import { isRetiredUtility, removalBlock } from '@/lib/household'
+import { getOpenCycle, listAllHousemates, listHousemates, listOpenPersonalBills, listUtilities } from '@/lib/queries'
 import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
@@ -25,11 +26,12 @@ const SECTIONS = [
 ]
 
 export default async function SettingsPage() {
-  const [mates, utils, viewer, openCycle, personalBills] = await Promise.all([
-    listHousemates(), listUtilities(), getViewer(), getOpenCycle(), listOpenPersonalBills(),
+  const [mates, everyone, utils, viewer, openCycle, personalBills] = await Promise.all([
+    listHousemates(), listAllHousemates(), listUtilities(), getViewer(), getOpenCycle(), listOpenPersonalBills(),
   ])
+  const activeIds = new Set(mates.map(m => m.id))
   const openCycleName = openCycle ? cycleName(openCycle.label) : null
-  const firstNameOf = (id: number) => mates.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
+  const firstNameOf = (id: number) => everyone.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 max-rail:gap-4">
@@ -118,10 +120,12 @@ export default async function SettingsPage() {
                   portalUrl: u.portalUrl,
                   fixedAmountCents: u.fixedAmountCents,
                   intervalMonths: u.intervalMonths,
+                  retired: isRetiredUtility(u, activeIds),
                 }}
               />
             ))}
           </div>
+          <AddUtility people={mates.map(m => ({ id: m.id, first: m.name.split(' ')[0] }))} />
         </Card>
       </section>
 

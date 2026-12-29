@@ -3,9 +3,9 @@
 import { useId, useState } from 'react'
 import { ExternalLink, Pencil } from 'lucide-react'
 import { SaveForm } from '@/components/settings/save-form'
+import { cadence, SplitSelect, UtilityFields } from '@/components/settings/utility-fields'
 import { IconSquare } from '@/components/ui/icon-square'
 import { updateUtility } from '@/lib/actions/settings'
-import { MAX_INTERVAL_MONTHS } from '@/lib/fixed-bills'
 import { formatCents } from '@/lib/money'
 
 export type UtilityRowData = {
@@ -17,10 +17,8 @@ export type UtilityRowData = {
   portalUrl: string | null
   fixedAmountCents: number | null
   intervalMonths: number
-}
-
-function cadence(months: number): string {
-  return months === 1 ? 'every month' : `every ${months} months`
+  /** Its owner has been removed, so it takes no new bills. */
+  retired: boolean
 }
 
 export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
@@ -29,7 +27,8 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
   const splitLabel = u.owner != null ? `Personal · billed to ${u.owner}` : u.splitMethod === 'even' ? 'Evenly' : 'By days home'
   const notes = [
     u.deductFrom && `Taken out of ${u.deductFrom} before it is split`,
-    u.fixedAmountCents != null && `${formatCents(u.fixedAmountCents)} added ${cadence(u.intervalMonths)}`,
+    !u.retired && u.fixedAmountCents != null && `${formatCents(u.fixedAmountCents)} added ${cadence(u.intervalMonths)}`,
+    u.retired && `No new bills: ${u.owner} no longer lives here`,
   ].filter(Boolean)
 
   return (
@@ -88,60 +87,20 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
             }
           >
             <input type="hidden" name="id" value={u.id} />
-            <div className="grid-2 stack-m">
-              <label className="field">
-                <span className="label">Name</span>
-                <input name="name" defaultValue={u.name} className="input w-full" required />
-              </label>
-              {u.owner != null ? (
-                <div className="field">
-                  <span className="label">Split</span>
-                  <input type="hidden" name="splitMethod" value={u.splitMethod} />
-                  <span className="t-sm c-2 py-2.5">Personal, billed to {u.owner} in full</span>
-                </div>
-              ) : (
-                <label className="field">
-                  <span className="label">Split</span>
-                  {/* Keyed: the reset after a save would otherwise bring back the old choice. */}
-                  <select key={u.splitMethod} name="splitMethod" defaultValue={u.splitMethod} className="input w-full">
-                    <option value="even">Evenly</option>
-                    <option value="person_day">By days home</option>
-                  </select>
-                </label>
-              )}
-              <label className="field">
-                <span className="label">Fixed amount</span>
-                <span className="input">
-                  <span className="c-2">$</span>
-                  <input
-                    name="fixedAmount"
-                    defaultValue={u.fixedAmountCents != null ? (u.fixedAmountCents / 100).toFixed(2) : ''}
-                    placeholder="varies"
-                    inputMode="decimal"
-                    className="num w-full bg-transparent"
-                  />
-                </span>
-              </label>
-              <label className="field">
-                <span className="label">Billed</span>
-                <select key={u.intervalMonths} name="intervalMonths" defaultValue={u.intervalMonths} className="input w-full">
-                  {Array.from({ length: MAX_INTERVAL_MONTHS }, (_, i) => i + 1).map(n => (
-                    <option key={n} value={n}>
-                      {n === 1 ? 'Every month' : `Every ${n} months`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="help">
-              {u.fixedAmountCents != null
-                ? `${formatCents(u.fixedAmountCents)} is added when a cycle starts, ${cadence(u.intervalMonths)}.`
-                : 'Leave the amount blank for a bill that changes each time; you enter those yourself.'}
-            </p>
-            <label className="field">
-              <span className="label">Portal link</span>
-              <input name="portalUrl" type="url" defaultValue={u.portalUrl ?? ''} placeholder="https://" className="input w-full" />
-            </label>
+            <UtilityFields
+              defaults={u}
+              split={
+                u.owner != null ? (
+                  <div className="field">
+                    <span className="label">Split</span>
+                    <input type="hidden" name="splitMethod" value={u.splitMethod} />
+                    <span className="t-sm c-2 py-2.5">Personal, billed to {u.owner} in full</span>
+                  </div>
+                ) : (
+                  <SplitSelect defaultValue={u.splitMethod} />
+                )
+              }
+            />
           </SaveForm>
         </div>
       )}
