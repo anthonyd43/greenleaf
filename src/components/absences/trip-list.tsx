@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Lock, Trash2 } from 'lucide-react'
 import { ConfirmButton } from '@/components/confirm-button'
 import { Badge } from '@/components/ui/badge'
+import { Avatar } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
 import { deleteAbsence } from '@/lib/actions/absences'
 
@@ -25,58 +26,62 @@ export function TripList({ trips }: { trips: Trip[] }) {
 
   return (
     <Card flush role="group" aria-label="Trips">
-      <div className="card-h">
+      <div className="card-h flex-wrap">
         <h2 className="t-card">Trips</h2>
-      </div>
-      {trips.length === 0 ? (
-        <p className="t-sm c-2 px-5 pb-5 max-desk:px-4">No trips logged.</p>
-      ) : (
-        <>
-          <div className="chips px-5 pb-4 max-desk:px-4 max-desk:pb-3" role="group" aria-label="Filter trips">
+        {trips.length > 0 && (
+          <div className="seg" role="group" aria-label="Filter trips">
             {[[null, 'All'] as const, ...travellers].map(([id, label]) => (
               <button
                 key={id ?? 'all'}
                 type="button"
                 aria-pressed={filter === id}
                 onClick={() => setPicked(id)}
-                className={`chip ${filter === id ? 'on' : ''}`}
+                className={filter === id ? 'on' : undefined}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="rows border-t border-border-subtle">
-            {shown.map(t => (
-              <div key={t.id} className="row">
-                <div className="grow">
-                  <div className="title">
-                    {t.name} · {t.days} {t.days === 1 ? 'day' : 'days'}
-                  </div>
-                  <div className="meta !whitespace-normal">
-                    {t.dates}
-                    {t.note ? ` · ${t.note}` : ''}
-                  </div>
+        )}
+      </div>
+      {trips.length === 0 ? (
+        <p className="row c-2 border-t border-line">No trips logged.</p>
+      ) : (
+        <div className="rows border-t border-line">
+          {shown.map(t => (
+            <div key={t.id} className="row tall">
+              <Avatar name={t.name} size={28} />
+              <div className="grow">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-medium">{t.name}</span>
+                  <span className="c-2 num">
+                    {t.days} {t.days === 1 ? 'day' : 'days'}
+                  </span>
                   {t.lockedMonths.length > 0 && (
-                    <Badge variant="finalized" className="has-ic mt-1.5 whitespace-normal">
+                    <Badge variant="finalized" className="has-ic whitespace-normal">
                       <Lock className="ic s12" aria-hidden="true" />
                       {t.lockedMonths.join(' and ')} locked
                     </Badge>
                   )}
                 </div>
-                <ConfirmButton
-                  action={deleteAbsence}
-                  fields={{ id: t.id }}
-                  message="Delete this trip?"
-                  confirmLabel="Delete"
-                  triggerClassName="icon-btn danger max-desk:size-10"
-                  triggerLabel={`Delete ${t.name}'s trip, ${t.dates}`}
-                >
-                  <Trash2 className="ic" />
-                </ConfirmButton>
+                <div className="meta !whitespace-normal num">
+                  {t.dates}
+                  {t.note ? ` · ${t.note}` : ''}
+                </div>
               </div>
-            ))}
-          </div>
-        </>
+              <ConfirmButton
+                action={deleteAbsence}
+                fields={{ id: t.id }}
+                message="Delete this trip?"
+                confirmLabel="Delete"
+                triggerClassName="icon-btn danger max-desk:size-10"
+                triggerLabel={`Delete ${t.name}'s trip, ${t.dates}`}
+              >
+                <Trash2 className="ic s14" />
+              </ConfirmButton>
+            </div>
+          ))}
+        </div>
       )}
     </Card>
   )
