@@ -8,8 +8,9 @@ import { QuickActions } from '@/components/overview/quick-actions'
 import { SpendingCard } from '@/components/overview/spending-card'
 import { ToCollectCard } from '@/components/overview/to-collect-card'
 import { StartCycleCard } from '@/components/start-cycle-card'
+import { DaysLeft } from '@/components/ui/days-left'
 import { PageHeader } from '@/components/ui/page-header'
-import { cycleName, cycleShortName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
+import { cycleName, cycleShortName, labelToMonth } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import {
   getCycleBreakdown, getOpenCycle, getUtilityTrends, listAbsences, listAllHousemates, listCycles, listPayments,
@@ -46,10 +47,8 @@ export default async function Overview() {
 
   const month = labelToMonth(cycle.label)
   const name = cycleName(cycle.label)
-  const daysLeft = month ? daysLeftInMonth(month, new Date().toISOString().slice(0, 10)) : null
   const sub = isOpen
-    ? [name, `cycle #${cycle.cycleNumber}`, daysLeft != null ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : null]
-        .filter(Boolean).join(' · ')
+    ? <>{name} · cycle #{cycle.cycleNumber}{month && <DaysLeft month={month} />}</>
     : `No open cycle · ${name} is ${CYCLE_STATUS[cycle.status].label.toLowerCase()}`
 
   return (

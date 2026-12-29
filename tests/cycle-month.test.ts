@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addMonths, cycleAbbreviation, cycleName, cycleShortName, cycleUsageDefaults, daysLeftInMonth, defaultNewCycleMonth, labelToMonth, monthsBetween, monthToLabel,
+  addMonths, cycleAbbreviation, cycleName, cycleShortName, cycleTick, cycleUsageDefaults, daysLeftInMonth, defaultNewCycleMonth, labelToMonth, monthsBetween, monthToLabel,
   nextMonth,
 } from '@/lib/cycle-month'
 
@@ -128,5 +128,23 @@ describe('cycle names', () => {
     expect(cycleName(label)).toBe(label)
     expect(cycleShortName(label)).toBe(label)
     expect(cycleAbbreviation(label)).toBe(label)
+  })
+})
+
+describe('cycleTick', () => {
+  it('labels a one-month cycle by its short month', () => {
+    expect(cycleTick('Nov 2026')).toBe('Nov')
+    expect(cycleTick('July 2026')).toBe('Jul')
+    expect(cycleTick('Sept 2026')).toBe('Sep')
+  })
+
+  it('keeps both months of a range, so it does not read as a second "Nov"', () => {
+    expect(cycleTick('Nov–Dec 2026')).toBe('Nov–Dec')
+    expect(cycleTick('Nov–Dec 2026')).not.toBe(cycleTick('Nov 2026'))
+    expect(cycleTick('Dec 2025–Jan 2026')).toBe('Dec–Jan')
+  })
+
+  it('keeps a label with no month as written', () => {
+    expect(cycleTick('Cycle 14')).toBe('Cycle 14')
   })
 })

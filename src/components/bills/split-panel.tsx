@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Card, CardHeader } from '@/components/ui/card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { chargingHosts } from '@/components/cycles/facts'
 import { confirmBill } from '@/lib/actions/bills'
 import { isPersonalUtility } from '@/lib/cycle-total'
@@ -38,10 +39,10 @@ export function SplitPanel({
         {cycle.status === 'open' && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
-            <button className="btn glassy full">
+            <SubmitButton className="btn glassy full" pendingLabel="Confirming…">
               <Check className="ic s16" />
               Confirm bill
-            </button>
+            </SubmitButton>
           </form>
         )}
       </>,

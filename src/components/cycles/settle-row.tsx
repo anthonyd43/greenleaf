@@ -6,7 +6,7 @@ import { twMerge } from 'tailwind-merge'
 import { VenmoButton } from '@/components/venmo-button'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { markVenmoRequested, togglePayment } from '@/lib/actions/cycle'
+import { markVenmoRequested, setPaymentPaid } from '@/lib/actions/cycle'
 import { formatCents } from '@/lib/money'
 import { PAYMENT_STATE, paymentState } from '@/lib/status'
 
@@ -39,12 +39,10 @@ export function SettleRow({
 
   function toggle() {
     if (pending) return
+    const next = !shownPaid
     startTransition(async () => {
-      setShownPaid(!shownPaid)
-      const fd = new FormData()
-      fd.set('paymentId', String(paymentId))
-      fd.set('field', 'paid')
-      await togglePayment(fd)
+      setShownPaid(next)
+      await setPaymentPaid(paymentId, next)
     })
   }
 

@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DaysHome } from '@/components/absences/days-home'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Avatar } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
+import { useToday } from '@/components/ui/use-today'
 import { listMonthDays, type AbsRange } from '@/lib/absence-month'
 import { createAbsence, saveAbsenceMonth } from '@/lib/actions/absences'
 import { addMonths } from '@/lib/cycle-month'
@@ -29,18 +30,6 @@ function buildGrid(month: string): (string | null)[] {
   for (let day = 1; day <= totalDays; day++) cells.push(`${month}-${pad2(day)}`)
   while (cells.length % 7 !== 0) cells.push(null)
   return cells
-}
-
-function localToday(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
-}
-
-const neverChanges = () => () => {}
-
-/** The viewer's date. null on the server and while hydrating: only the browser knows it. */
-function useToday(): string | null {
-  return useSyncExternalStore(neverChanges, localToday, () => null)
 }
 
 function spokenDay(iso: string): string {

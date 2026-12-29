@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-import { cycleName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
+import { cycleName, labelToMonth } from '@/lib/cycle-month'
 import { formatCents } from '@/lib/money'
 import { getCycleTotals, listBills, listAllHousemates, listCycleCollections, listPayments } from '@/lib/queries'
 import { CYCLE_STATUS, paymentState } from '@/lib/status'
@@ -9,6 +9,7 @@ import type { CollectionSummary } from '@/lib/collection'
 import { StartCycleCard } from '@/components/start-cycle-card'
 import { Badge } from '@/components/ui/badge'
 import { CycleStepper } from '@/components/ui/cycle-stepper'
+import { DaysLeft } from '@/components/ui/days-left'
 import { PageHeader } from '@/components/ui/page-header'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,6 @@ export default async function CyclesPage() {
     const n = billRows.filter(r => r.bill.cycleId === cycleId && r.bill.status === 'confirmed').length
     return `${n} ${n === 1 ? 'bill' : 'bills'}`
   }
-  const today = new Date().toISOString().slice(0, 10)
 
   return (
     <div className="mx-auto flex max-w-[900px] flex-col gap-5 max-rail:gap-4">
@@ -45,7 +45,6 @@ export default async function CyclesPage() {
 
       {open.map(c => {
         const month = labelToMonth(c.label)
-        const left = month ? daysLeftInMonth(month, today) : null
         return (
           <section
             key={c.cycleId}
@@ -65,7 +64,7 @@ export default async function CyclesPage() {
                 <div className="money lg">{formatCents(c.totalCents)}</div>
                 <p className="t-cap c-2 mt-1">
                   Cycle #{c.cycleNumber} · {billCount(c.cycleId)}
-                  {left != null && ` · ${left} ${left === 1 ? 'day' : 'days'} left`}
+                  {month && <DaysLeft month={month} />}
                 </p>
               </div>
               <Link href={`/cycles/${c.cycleId}`} className="btn primary relative z-10">
