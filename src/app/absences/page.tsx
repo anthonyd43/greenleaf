@@ -51,6 +51,7 @@ export default async function AbsencesPage() {
         absences={rows.map(({ absence }) => absence)}
         viewerId={viewer?.housemate?.id ?? null}
         cycleMonth={openCycle ? labelToMonth(openCycle.label) : null}
+        serverToday={new Date().toISOString().slice(0, 10)}
       >
         <TripList trips={trips} />
       </AbsenceCalendar>

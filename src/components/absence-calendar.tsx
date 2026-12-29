@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DaysHome } from '@/components/absences/days-home'
 import { SubmitButton } from '@/components/ui/submit-button'
@@ -36,6 +36,13 @@ function localToday(): string {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
 }
 
+const neverChanges = () => () => {}
+
+/** The viewer's date. null on the server and while hydrating: only the browser knows it. */
+function useToday(): string | null {
+  return useSyncExternalStore(neverChanges, localToday, () => null)
+}
+
 function spokenDay(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
     weekday: 'long',
@@ -58,6 +65,7 @@ function MonthGrid({
   housemateId,
   firstName,
   month,
+  today,
   ranges,
   onDirtyChange,
   children,
@@ -65,11 +73,11 @@ function MonthGrid({
   housemateId: number
   firstName: string
   month: string
+  today: string | null
   ranges: AbsRange[]
   onDirtyChange: (dirty: boolean) => void
   children: React.ReactNode
 }) {
-  const today = localToday()
   const initialDays = useMemo(() => listMonthDays(ranges, month), [ranges, month])
   const [selected, setSelected] = useState<Set<string>>(() => new Set(initialDays))
   const [note, setNote] = useState('')
@@ -240,16 +248,21 @@ export function AbsenceCalendar({
   absences,
   viewerId,
   cycleMonth,
+  serverToday,
   children,
 }: {
   housemates: Housemate[]
   absences: Absence[]
   viewerId: number | null
   cycleMonth: string | null
+  /** Picks the month to show until the browser's own date is known. */
+  serverToday: string
   children: React.ReactNode
 }) {
   const [housemateId, setHousemateId] = useState(viewerId ?? housemates[0]?.id ?? null)
-  const [month, setMonth] = useState(() => localToday().slice(0, 7))
+  const today = useToday()
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  const month = pickedMonth ?? (today ?? serverToday).slice(0, 7)
   const [dirty, setDirty] = useState(false)
   const [rangeOpen, setRangeOpen] = useState(false)
 
@@ -298,7 +311,7 @@ export function AbsenceCalendar({
                     type="button"
                     className="icon-btn disabled:opacity-40 max-rail:size-10"
                     disabled={dirty}
-                    onClick={() => setMonth(m => addMonths(m, -1))}
+                    onClick={() => setPickedMonth(addMonths(month, -1))}
                     aria-label="Previous month"
                   >
                     <ChevronLeft className="ic" />
@@ -310,7 +323,7 @@ export function AbsenceCalendar({
                     type="button"
                     className="icon-btn disabled:opacity-40 max-rail:size-10"
                     disabled={dirty}
-                    onClick={() => setMonth(m => addMonths(m, 1))}
+                    onClick={() => setPickedMonth(addMonths(month, 1))}
                     aria-label="Next month"
                   >
                     <ChevronRight className="ic" />
@@ -327,6 +340,7 @@ export function AbsenceCalendar({
                 housemateId={housemateId}
                 firstName={firstName}
                 month={month}
+                today={today}
                 ranges={ranges}
                 onDirtyChange={setDirty}
               >
