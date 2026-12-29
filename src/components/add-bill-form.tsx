@@ -109,6 +109,9 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
     await createBill(formData)
     const name = utilities.find(u => u.id === utilityId)?.name
     setAdded(`Added ${name} · ${formatCents(parseAmountToCents(String(formData.get('amount'))))}`)
+    // React resets the inputs after the action; these two are state, so put them back as well.
+    setUtilityId(utilities[0]?.id)
+    setEven(false)
   }
 
   return (
