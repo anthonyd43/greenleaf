@@ -45,7 +45,7 @@ export function ToCollectCard({
     <Card flush>
       <div className="card-h">
         <div>
-          <h2 className="t-card">To collect · {cycleName}</h2>
+          <h2 className="t-card">Still unpaid · {cycleName}</h2>
           <p className="t-cap c-2 mt-0.5">
             {summary.paidCount} of {summary.count} housemates paid
           </p>
