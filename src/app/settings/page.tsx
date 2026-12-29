@@ -1,6 +1,7 @@
 import { LogOut } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { InviteCard } from '@/components/settings/invite-card'
+import { RemoveHousemate } from '@/components/settings/remove-housemate'
 import { SaveForm } from '@/components/settings/save-form'
 import { SectionNav } from '@/components/settings/section-nav'
 import { UtilityRow } from '@/components/settings/utility-row'
@@ -11,7 +12,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { signOutAction } from '@/lib/actions/auth'
 import { updateHousemate } from '@/lib/actions/settings'
 import { cycleName } from '@/lib/cycle-month'
-import { getOpenCycle, listHousemates, listUtilities } from '@/lib/queries'
+import { removalBlock } from '@/lib/household'
+import { getOpenCycle, listHousemates, listOpenPersonalBills, listUtilities } from '@/lib/queries'
 import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
@@ -23,8 +25,8 @@ const SECTIONS = [
 ]
 
 export default async function SettingsPage() {
-  const [mates, utils, viewer, openCycle] = await Promise.all([
-    listHousemates(), listUtilities(), getViewer(), getOpenCycle(),
+  const [mates, utils, viewer, openCycle, personalBills] = await Promise.all([
+    listHousemates(), listUtilities(), getViewer(), getOpenCycle(), listOpenPersonalBills(),
   ])
   const openCycleName = openCycle ? cycleName(openCycle.label) : null
   const firstNameOf = (id: number) => mates.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
@@ -43,6 +45,13 @@ export default async function SettingsPage() {
           {mates.map(m => {
             const isViewer = m.id === viewer?.housemate?.id
             const first = m.name.split(' ')[0]
+            const block = removalBlock({
+              targetId: m.id,
+              viewerId: viewer?.housemate?.id ?? null,
+              activeIds: mates.map(h => h.id),
+              ownersBilledInOpenCycles: personalBills.map(b => b.ownerId),
+            })
+            const billedIn = personalBills.find(b => b.ownerId === m.id)
             return (
               <Card key={m.id} className="flex flex-col">
                 <SaveForm action={updateHousemate} saveLabel={`Save ${first}'s details`} className="flex flex-1 flex-col gap-3.5">
@@ -70,6 +79,17 @@ export default async function SettingsPage() {
                     )}
                   </div>
                 </SaveForm>
+                {block === null && (
+                  <div className="mt-3 flex flex-col">
+                    <RemoveHousemate id={m.id} first={first} openCycleName={openCycleName} />
+                  </div>
+                )}
+                {block === 'personal-bill-open' && billedIn && (
+                  <p className="help mt-3">
+                    {first} has a personal bill in {cycleName(billedIn.cycleLabel)}. Finalize that cycle or delete the bill
+                    before removing {first}.
+                  </p>
+                )}
               </Card>
             )
           })}

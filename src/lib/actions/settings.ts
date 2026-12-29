@@ -7,9 +7,9 @@ import { db } from '@/db'
 import { housemates, utilities } from '@/db/schema'
 import type { ActionResult } from '@/lib/action-result'
 import { MAX_INTERVAL_MONTHS } from '@/lib/fixed-bills'
-import { resolveInvite } from '@/lib/household'
+import { removalBlock, resolveInvite, type RemovalBlock } from '@/lib/household'
 import { parseAmountToCents } from '@/lib/money'
-import { listAllHousemates } from '@/lib/queries'
+import { listAllHousemates, listOpenPersonalBills } from '@/lib/queries'
 import { requireUser } from './guard'
 
 const housemateFields = z.object({
@@ -50,6 +50,33 @@ export async function inviteHousemate(formData: FormData): Promise<ActionResult>
   // Membership changes the open cycle's split, so every page is out of date.
   revalidatePath('/', 'layout')
   return { ok: true }
+}
+
+const REMOVAL_REFUSED: Record<RemovalBlock, string> = {
+  self: 'You cannot remove yourself.',
+  last: 'The household needs at least one housemate.',
+  'personal-bill-open': 'Finalize the cycle or delete their personal bill before removing this housemate.',
+}
+
+/** Deactivates rather than deletes: past cycles point at the row. */
+export async function removeHousemate(formData: FormData) {
+  const { housemateId } = await requireUser()
+  const id = z.coerce.number().int().positive().parse(formData.get('id'))
+  await db.transaction(async tx => {
+    // Locked so two people removing each other cannot leave the household empty.
+    const active = await tx.select({ id: housemates.id }).from(housemates).where(eq(housemates.isActive, true)).for('update')
+    const activeIds = active.map(h => h.id)
+    if (!activeIds.includes(id)) return
+    const block = removalBlock({
+      targetId: id,
+      viewerId: housemateId,
+      activeIds,
+      ownersBilledInOpenCycles: (await listOpenPersonalBills(tx)).map(b => b.ownerId),
+    })
+    if (block) throw new Error(REMOVAL_REFUSED[block])
+    await tx.update(housemates).set({ isActive: false }).where(eq(housemates.id, id))
+  })
+  revalidatePath('/', 'layout')
 }
 
 const utilitySchema = z.object({

@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { absences, billCycles, bills, housemates, splits, payments, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
@@ -30,6 +30,14 @@ export async function listBills(cycleId?: number) {
     .innerJoin(utilities, eq(bills.utilityId, utilities.id))
   const rows = cycleId ? await q.where(eq(bills.cycleId, cycleId)) : await q
   return rows.sort((a, b) => b.bill.id - a.bill.id)
+}
+/** Personal utilities with a bill in an open cycle, drafts included. Takes a transaction so a removal can check inside it. */
+export async function listOpenPersonalBills(executor: Pick<typeof db, 'select'> = db) {
+  const rows = await executor.select({ ownerId: utilities.ownerId, cycleLabel: billCycles.label }).from(bills)
+    .innerJoin(utilities, eq(bills.utilityId, utilities.id))
+    .innerJoin(billCycles, eq(bills.cycleId, billCycles.id))
+    .where(and(eq(billCycles.status, 'open'), isNotNull(utilities.ownerId)))
+  return rows.flatMap(r => (r.ownerId == null ? [] : [{ ownerId: r.ownerId, cycleLabel: r.cycleLabel }]))
 }
 export async function listAbsences() {
   return db.select({ absence: absences, housemate: housemates }).from(absences)
