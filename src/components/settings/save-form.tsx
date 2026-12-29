@@ -34,10 +34,10 @@ export function SaveForm({
           Save
         </SubmitButton>
         {secondary}
-        <span className="t-sm inline-flex items-center gap-1.5 font-medium c-accent" role="status">
+        <span className="inline-flex items-center gap-1.5 font-medium c-accent" role="status">
           {saved && (
             <>
-              <Check className="ic s16" />
+              <Check className="ic s14" />
               Saved
             </>
           )}

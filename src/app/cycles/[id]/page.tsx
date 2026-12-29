@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Lock, TriangleAlert } from 'lucide-react'
 import { reopenCycle } from '@/lib/actions/cycle'

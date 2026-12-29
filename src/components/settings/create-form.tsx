@@ -58,7 +58,7 @@ export function CreateForm({
           {pending ? pendingLabel : submitLabel}
         </button>
         {secondary}
-        <span className="t-sm inline-flex items-center gap-1.5 font-medium c-accent" role="status">
+        <span className="inline-flex items-center gap-1.5 font-medium c-accent" role="status">
           {result?.ok && (
             <>
               <Check className="ic s14" />
