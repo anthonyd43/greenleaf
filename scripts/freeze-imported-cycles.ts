@@ -13,7 +13,7 @@
 // Cycles that are open, already have stored rows, or have no confirmed bills are left alone,
 // so running it again does nothing. Payment marks follow the cycle's status (a settled cycle is
 // stored as paid by everyone), so no cycle changes status.
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { db } from '../src/db'
 import { absences, billCycles, bills, housemates, payments, splits, utilities } from '../src/db/schema'
 import { freezeSkipReason, PAYMENT_MARKS, withDerivedUsage } from '../src/lib/imported-cycles'
@@ -105,6 +105,11 @@ async function main() {
     console.log(`preview only: ${toStore.length} cycle(s) would be frozen. Re-run with --write to store them.`)
   } else {
     await db.transaction(async tx => {
+      // Lock the cycles and look again, so two runs at once cannot both store the same cycle.
+      const ids = toStore.map(c => c.cycleId)
+      await tx.select({ id: billCycles.id }).from(billCycles).where(inArray(billCycles.id, ids)).for('update')
+      const already = await tx.select({ cycleId: payments.cycleId }).from(payments).where(inArray(payments.cycleId, ids))
+      if (already.length > 0) throw new Error('another run stored these cycles first; nothing written')
       for (const cycle of toStore) {
         await tx.insert(splits).values(cycle.splits)
         await tx.insert(payments).values(cycle.payments)
