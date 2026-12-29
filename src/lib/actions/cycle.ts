@@ -36,6 +36,11 @@ export async function finalizeCycle(formData: FormData) {
   if (bad) throw new Error('a usage-based bill is missing its usage period — fill it in or force even split')
 
   const mates = await listHousemates()
+  // A personal bill is owed by its owner alone, so without them it would be frozen as owed by nobody.
+  const activeIds = new Set(mates.map(h => h.id))
+  if (ebs.some(b => b.ownerId != null && !activeIds.has(b.ownerId))) {
+    throw new Error('a personal bill belongs to someone who is no longer a housemate — delete it or invite them back')
+  }
   const allAbsences = await db.select().from(absences)
   const { splits: computed, dues } = computeCycleSplits(ebs, mates, allAbsences)
 
