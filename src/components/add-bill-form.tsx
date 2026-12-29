@@ -83,7 +83,7 @@ export function AddBillForm({
           aria-label="Add a bill"
           // The close event arrives late, so ignore one left over from an effect that has since reopened.
           onClose={e => !e.currentTarget.open && setOpen(false)}
-          onClick={e => e.target === e.currentTarget && setOpen(false)}
+          onClick={e => e.target === e.currentTarget && e.currentTarget.close()}
           className="glass raised sheet only-m fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-b-none border-b-0 p-0 text-ink backdrop:bg-(--glass-scrim) backdrop:backdrop-blur-[2px]"
         >
           {/* Covers the whole dialog, so a click that lands on the dialog itself is on the backdrop. */}
@@ -91,7 +91,7 @@ export function AddBillForm({
             <div className="grabber mb-1" />
             <div className="between mb-2">
               <h2 className="t-section">Add a bill</h2>
-              <button type="button" className="icon-btn -mr-2.5 size-10" aria-label="Close" onClick={() => setOpen(false)}>
+              <button type="button" className="icon-btn -mr-2.5 size-10" aria-label="Close" onClick={() => sheet.current?.close()}>
                 <X className="ic s20" />
               </button>
             </div>

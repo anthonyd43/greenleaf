@@ -11,6 +11,7 @@ import { formatCents } from '@/lib/money'
 import { PAYMENT_STATE, paymentState } from '@/lib/status'
 
 const SMALL = 'btn sm'
+const TOGGLE_LOOK = { paid: 'ghost', requested: 'primary', unpaid: 'glassy' }
 
 export function SettleRow({
   paymentId,
@@ -37,6 +38,7 @@ export function SettleRow({
   const first = name.split(' ')[0]
 
   function toggle() {
+    if (pending) return
     startTransition(async () => {
       setShownPaid(!shownPaid)
       const fd = new FormData()
@@ -69,39 +71,26 @@ export function SettleRow({
       </span>
       <span className="money min-w-20 text-right max-rail:[grid-area:amt]">{formatCents(amountDueCents)}</span>
       <div className="flex w-[184px] flex-none justify-end gap-2 max-rail:w-auto max-rail:[grid-area:act]">
-        {state === 'paid' ? (
-          <button
-            type="button"
-            className={twMerge(SMALL, 'ghost')}
-            aria-label={`Undo: ${first} paid`}
-            disabled={pending}
-            onClick={toggle}
+        {state !== 'paid' && !me && venmoHref && (
+          <VenmoButton
+            href={venmoHref}
+            onTapAction={() => markVenmoRequested(paymentId)}
+            className={twMerge(SMALL, state === 'requested' ? 'glassy' : 'primary')}
+            label={`${state === 'requested' ? 'Remind' : 'Request from'} ${first}`}
           >
-            Undo
-          </button>
-        ) : (
-          <>
-            {!me && venmoHref && (
-              <VenmoButton
-                href={venmoHref}
-                onTapAction={() => markVenmoRequested(paymentId)}
-                className={twMerge(SMALL, state === 'requested' ? 'glassy' : 'primary')}
-                label={`${state === 'requested' ? 'Remind' : 'Request from'} ${first}`}
-              >
-                {state === 'requested' ? 'Remind' : 'Request'}
-              </VenmoButton>
-            )}
-            <button
-              type="button"
-              className={twMerge(SMALL, state === 'requested' ? 'primary' : 'glassy')}
-              aria-label={`Mark paid: ${first}`}
-              disabled={pending}
-              onClick={toggle}
-            >
-              Mark paid
-            </button>
-          </>
+            {state === 'requested' ? 'Remind' : 'Request'}
+          </VenmoButton>
         )}
+        {/* One button for both directions, never natively disabled, so it keeps keyboard focus. */}
+        <button
+          type="button"
+          className={twMerge(SMALL, TOGGLE_LOOK[state])}
+          aria-label={state === 'paid' ? `Undo: ${first} paid` : `Mark paid: ${first}`}
+          aria-disabled={pending}
+          onClick={toggle}
+        >
+          {state === 'paid' ? 'Undo' : 'Mark paid'}
+        </button>
       </div>
     </div>
   )
