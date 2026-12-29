@@ -30,11 +30,11 @@ export function SaveForm({
     >
       {children}
       <div className="hstack mt-auto">
-        <SubmitButton className="btn glassy sm" pendingLabel="Saving…" aria-label={saveLabel}>
+        <SubmitButton className="btn sm" pendingLabel="Saving…" aria-label={saveLabel}>
           Save
         </SubmitButton>
         {secondary}
-        <span className="t-sm inline-flex items-center gap-1.5 font-medium text-status-paid" role="status">
+        <span className="t-sm inline-flex items-center gap-1.5 font-medium c-accent" role="status">
           {saved && (
             <>
               <Check className="ic s16" />

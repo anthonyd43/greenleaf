@@ -8,24 +8,33 @@ import { createUtility } from '@/lib/actions/settings'
 
 type Person = { id: number; first: string }
 
-export function AddUtility({ people }: { people: Person[] }) {
+export function AddUtility({ people, children }: { people: Person[]; children: React.ReactNode }) {
   const [adding, setAdding] = useState(false)
 
-  if (!adding) {
-    return (
-      <div className="card-f">
-        <button type="button" className="btn glassy sm" onClick={() => setAdding(true)}>
-          <Plus className="ic s14" />
-          Add utility
-        </button>
-      </div>
-    )
-  }
-
   return (
-    <div className="border-t border-border-subtle p-5 max-desk:p-4">
-      <NewUtilityForm people={people} onClose={() => setAdding(false)} />
-    </div>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="t-section">Utilities</h2>
+          <p className="c-2 mt-0.5">
+            How each bill is split. A utility with a fixed amount has its bill added when a cycle starts.
+          </p>
+        </div>
+        {!adding && (
+          <button type="button" className="btn" onClick={() => setAdding(true)}>
+            <Plus className="ic s14" />
+            Add utility
+          </button>
+        )}
+      </div>
+
+      {adding && (
+        <div className="card">
+          <NewUtilityForm people={people} onClose={() => setAdding(false)} />
+        </div>
+      )}
+      {children}
+    </>
   )
 }
 
@@ -37,10 +46,10 @@ function NewUtilityForm({ people, onClose }: { people: Person[]; onClose: () => 
       action={createUtility}
       submitLabel="Add utility"
       pendingLabel="Adding…"
-      submitClassName="btn glassy sm"
+      submitClassName="btn sm"
       doneLabel="Added"
       onDone={onClose}
-      className="well flex flex-col gap-3.5 p-4"
+      className="flex flex-col gap-3.5"
       secondary={
         <button type="button" className="btn ghost" onClick={onClose}>
           Cancel
@@ -67,7 +76,7 @@ function NewUtilityForm({ people, onClose }: { people: Person[]; onClose: () => 
             {owner ? (
               <div className="field">
                 <span className="label">Split</span>
-                <span className="t-sm c-2 py-2.5">Personal, billed to {owner.first} in full</span>
+                <span className="c-2 py-2.5">Personal, billed to {owner.first} in full</span>
               </div>
             ) : (
               <SplitSelect />
