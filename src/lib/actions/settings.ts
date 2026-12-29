@@ -40,7 +40,9 @@ export async function inviteHousemate(formData: FormData): Promise<ActionResult>
   const outcome = resolveInvite(email, await listAllHousemates())
   if (outcome.kind === 'already-member') return taken
   if (outcome.kind === 'reactivate') {
-    await db.update(housemates).set({ isActive: true, name, venmoUsername }).where(eq(housemates.id, outcome.id))
+    // A blank Venmo field keeps the username they had before.
+    await db.update(housemates).set({ isActive: true, name, ...(venmoUsername ? { venmoUsername } : {}) })
+      .where(eq(housemates.id, outcome.id))
   } else {
     const inserted = await db.insert(housemates).values({ name, email, venmoUsername })
       .onConflictDoNothing({ target: housemates.email })
