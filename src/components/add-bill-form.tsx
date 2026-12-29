@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle, Plus, X } from 'lucide-react'
 import { createBill } from '@/lib/actions/bills'
@@ -11,6 +11,16 @@ import type { LastAmount } from '@/lib/last-bill'
 import { formatCents, parseAmountToCents } from '@/lib/money'
 
 const PHONE = '(width < 841px)'
+
+function watchPhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useIsPhone(): boolean {
+  return useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false)
+}
 
 function shortLabel(label: string): string {
   const month = labelToMonth(label)
@@ -33,24 +43,20 @@ export function AddBillForm({
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
+  // A modal dialog makes the rest of the page inert, so the sheet must never be up on desktop.
+  const sheetUp = useIsPhone() && open
   const sheet = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const dialog = sheet.current
-    if (!open || !dialog) return
-    const phone = window.matchMedia(PHONE)
-    // A modal dialog makes the rest of the page inert, so it must never be open while hidden.
-    if (!phone.matches) return
+    if (!sheetUp || !dialog) return
     dialog.showModal()
     document.body.style.overflow = 'hidden'
-    const closeOnDesktop = () => !phone.matches && setOpen(false)
-    phone.addEventListener('change', closeOnDesktop)
     return () => {
-      phone.removeEventListener('change', closeOnDesktop)
       document.body.style.overflow = ''
       dialog.close()
     }
-  }, [open])
+  }, [sheetUp])
 
   return (
     <>
@@ -71,7 +77,7 @@ export function AddBillForm({
         </div>
       </div>
 
-      {open && (
+      {sheetUp && (
         <dialog
           ref={sheet}
           aria-label="Add a bill"
