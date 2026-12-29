@@ -6,9 +6,14 @@ import { deriveUsagePeriod } from '@/lib/usage-period'
 import { shapeUtilityTrends } from '@/lib/trends'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import { summarizePayments, type CollectionSummary } from '@/lib/collection'
+import { frozenCycleMembers } from '@/lib/household'
 
 export async function listHousemates() {
   return db.select().from(housemates).where(eq(housemates.isActive, true)).orderBy(housemates.id)
+}
+/** Removed housemates too, for naming the people in past cycles and on utilities. */
+export async function listAllHousemates() {
+  return db.select().from(housemates).orderBy(housemates.id)
 }
 export async function listUtilities() {
   return db.select().from(utilities).orderBy(utilities.id)
@@ -100,7 +105,7 @@ export async function getCycleBreakdown(cycleId: number) {
   const pay = await listPayments(cycleId)
   if (frozenSplits.length > 0 || pay.length > 0) {
     return {
-      cycle, billRows, housemates: mates,
+      cycle, billRows, housemates: frozenCycleMembers(await listAllHousemates(), [...pay, ...frozenSplits]),
       splits: frozenSplits.map(s => ({ billId: s.billId, housemateId: s.housemateId, daysPresent: s.daysPresent, amountCents: s.amountCents })),
       dues: pay.map(p => ({ housemateId: p.housemateId, amountDueCents: p.amountDueCents })),
       payments: pay, frozen: true as const, estimated: false as const,
