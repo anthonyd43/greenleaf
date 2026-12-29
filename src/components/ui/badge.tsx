@@ -1,20 +1,45 @@
-export type BadgeVariant = 'open' | 'finalized' | 'requested' | 'settled' | 'paid' | 'pending' | 'neutral'
+import { Check, Lock, type LucideIcon } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
 
-const variantStyles: Record<BadgeVariant, string> = {
-  open: 'border border-mint/60 text-mint',
-  finalized: 'border border-ink-3/50 text-ink-2',
-  settled: 'border border-ink-3/50 text-ink-2',
-  paid: 'border border-accent/50 bg-accent/10 text-accent',
-  requested: 'border border-accent/40 text-accent',
-  pending: 'border border-ink-3/50 text-ink-2',
-  neutral: 'border border-line text-ink-2',
+export type BadgeVariant =
+  | 'open'
+  | 'finalized'
+  | 'requested'
+  | 'settled'
+  | 'paid'
+  | 'unpaid'
+  | 'neutral'
+  | 'draft'
+  | 'personal'
+  /** Legacy name for 'unpaid', until the old cycle page is rebuilt. */
+  | 'pending'
+
+const VARIANTS: Record<BadgeVariant, { className: string; icon?: LucideIcon }> = {
+  open: { className: 'open' },
+  finalized: { className: 'finalized' },
+  requested: { className: 'requested' },
+  settled: { className: 'paid', icon: Check },
+  paid: { className: 'paid' },
+  unpaid: { className: 'unpaid' },
+  neutral: { className: 'finalized' },
+  draft: { className: 'draft' },
+  personal: { className: 'personal', icon: Lock },
+  pending: { className: 'unpaid' },
 }
 
-export function Badge({ variant, children }: { variant: BadgeVariant; children: React.ReactNode }) {
+export function Badge({
+  variant,
+  className,
+  children,
+}: {
+  variant: BadgeVariant
+  className?: string
+  children: React.ReactNode
+}) {
+  const { className: look, icon: Icon } = VARIANTS[variant]
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${variantStyles[variant]}`}
-    >
+    <span className={twMerge('badge', look, Icon && 'has-ic', className)}>
+      {Icon && <Icon className="ic s12" aria-hidden="true" />}
       {children}
     </span>
   )

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { fieldClass } from '@/components/ui/classes'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -31,35 +30,41 @@ export function MonthYearInput({
   const value = month && /^\d{4}$/.test(year) ? `${year}-${month}` : ''
 
   return (
-    <div className="flex gap-2">
+    <div className="month-year">
       <input type="hidden" name={name} value={value} />
-      <select
-        aria-label={`${label} month`}
-        value={month}
-        onChange={e => setMonth(e.target.value)}
-        // Half a month is not a month: once either part is filled in, both are needed.
-        required={required || year !== ''}
-        className={`min-w-0 flex-1 ${fieldClass}`}
-      >
-        {(!required || month === '') && <option value="">Month</option>}
-        {MONTHS.map((m, i) => (
-          <option key={m} value={String(i + 1).padStart(2, '0')}>
-            {m}
-          </option>
-        ))}
-      </select>
-      <input
-        type="number"
-        aria-label={`${label} year`}
-        value={year}
-        onChange={e => setYear(e.target.value)}
-        min={2000}
-        max={2100}
-        step={1}
-        placeholder="Year"
-        required={required || month !== ''}
-        className={`w-24 tabular-nums ${fieldClass}`}
-      />
+      <label className="field">
+        <span className="label">Month</span>
+        <select
+          aria-label={`${label} month`}
+          value={month}
+          onChange={e => setMonth(e.target.value)}
+          // Half a month is not a month: once either part is filled in, both are needed.
+          required={required || year !== ''}
+          className="input"
+        >
+          {(!required || month === '') && <option value="">Month</option>}
+          {MONTHS.map((m, i) => (
+            <option key={m} value={String(i + 1).padStart(2, '0')}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span className="label">Year</span>
+        <input
+          type="number"
+          aria-label={`${label} year`}
+          value={year}
+          onChange={e => setYear(e.target.value)}
+          min={2000}
+          max={2100}
+          step={1}
+          placeholder="Year"
+          required={required || month !== ''}
+          className="input num"
+        />
+      </label>
     </div>
   )
 }
