@@ -48,3 +48,9 @@ export function formatMonth(month: string | null | undefined): string {
   const parts = parse(month ? `${month}-01` : null)
   return parts ? `${MONTHS[parts.month - 1]} ${parts.year}` : UNKNOWN
 }
+
+/** 'YYYY-MM-DD' on the clock of wherever this runs. In the browser that is the viewer's date. */
+export function localIsoDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

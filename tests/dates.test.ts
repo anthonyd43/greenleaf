@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { formatDay, formatDayWithYear, formatMonth, formatRange } from '@/lib/dates'
+import { afterEach, expect, test } from 'vitest'
+import { formatDay, formatDayWithYear, formatMonth, formatRange, localIsoDate } from '@/lib/dates'
 
 test('formats a day with and without its year', () => {
   expect(formatDay('2026-12-22')).toBe('Dec 22')
@@ -34,4 +34,19 @@ test.each([null, undefined, '', 'Dec 2026', '2026-12', '2026-13-01', '2026-02-29
 
 test('accepts a leap day', () => {
   expect(formatDay('2028-02-29')).toBe('Feb 29')
+})
+
+const systemZone = process.env.TZ
+afterEach(() => {
+  if (systemZone === undefined) delete process.env.TZ
+  else process.env.TZ = systemZone
+})
+
+test('gives the date on the local clock, not the UTC one', () => {
+  const eveningInCalifornia = new Date('2026-12-29T04:30:00Z')
+  process.env.TZ = 'America/Los_Angeles'
+  expect(localIsoDate(eveningInCalifornia)).toBe('2026-12-28')
+  process.env.TZ = 'Asia/Tokyo'
+  expect(localIsoDate(eveningInCalifornia)).toBe('2026-12-29')
+  expect(localIsoDate(new Date('2026-03-04T20:00:00Z'))).toBe('2026-03-05')
 })
