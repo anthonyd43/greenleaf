@@ -6,11 +6,11 @@ export type PaymentState = 'paid' | 'requested' | 'unpaid'
 
 export const CYCLE_STEPS = ['open', 'finalized', 'requested', 'settled'] as const satisfies readonly CycleStatus[]
 
-export const CYCLE_STATUS: Record<CycleStatus, { label: string; badge: BadgeVariant; step: number }> = {
-  open: { label: 'Open', badge: 'open', step: 0 },
-  finalized: { label: 'Finalized', badge: 'finalized', step: 1 },
-  requested: { label: 'Requested', badge: 'requested', step: 2 },
-  settled: { label: 'Settled', badge: 'settled', step: 3 },
+export const CYCLE_STATUS: Record<CycleStatus, { label: string; badge: BadgeVariant }> = {
+  open: { label: 'Open', badge: 'open' },
+  finalized: { label: 'Finalized', badge: 'finalized' },
+  requested: { label: 'Requested', badge: 'requested' },
+  settled: { label: 'Settled', badge: 'settled' },
 }
 
 export const PAYMENT_STATE: Record<PaymentState, { label: string; badge: BadgeVariant }> = {

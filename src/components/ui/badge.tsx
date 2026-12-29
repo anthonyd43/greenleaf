@@ -11,7 +11,6 @@ export type BadgeVariant =
   | 'neutral'
   | 'draft'
   | 'personal'
-  | 'pending'
 
 const VARIANTS: Record<BadgeVariant, { className: string; icon?: LucideIcon }> = {
   open: { className: 'open' },
@@ -23,7 +22,6 @@ const VARIANTS: Record<BadgeVariant, { className: string; icon?: LucideIcon }> =
   neutral: { className: 'finalized' },
   draft: { className: 'draft' },
   personal: { className: 'personal', icon: Lock },
-  pending: { className: 'unpaid' },
 }
 
 export function Badge({

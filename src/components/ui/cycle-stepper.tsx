@@ -3,7 +3,7 @@ import { Check } from 'lucide-react'
 import { CYCLE_STATUS, CYCLE_STEPS, type CycleStatus } from '@/lib/status'
 
 export function CycleStepper({ status }: { status: CycleStatus }) {
-  const current = CYCLE_STATUS[status].step
+  const current = CYCLE_STEPS.indexOf(status)
   return (
     <div className="stepper" role="img" aria-label={`Cycle stage: ${CYCLE_STATUS[status].label.toLowerCase()}`}>
       {CYCLE_STEPS.map((stage, i) => (
