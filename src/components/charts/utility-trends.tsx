@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import type { UtilityTrendData } from '@/lib/trends'
+import { Card } from '@/components/ui/card'
 import { formatCents } from '@/lib/money'
 
-const X0 = 16, X1 = 544, Y0 = 20, Y1 = 150
+const W = 1000, H = 220
+const X0 = 14, X1 = 986, Y0 = 24, Y1 = 196
 
 /** 'July 2026' → 'Jul' */
 function shortLabel(label: string) {
@@ -21,10 +23,10 @@ export function UtilityTrends({ data }: { data: UtilityTrendData }) {
 
   if (data.cycles.length < 2) {
     return (
-      <div className="rounded-[20px] border border-line bg-card p-5">
-        <span className="text-[15px] font-semibold text-ink">Utility trends</span>
-        <p className="mt-2 text-sm text-ink-2">Not enough cycles yet — trends appear after two cycles.</p>
-      </div>
+      <Card>
+        <h2 className="t-card">Utility trends</h2>
+        <p className="t-sm c-2 mt-2">Not enough cycles yet. Trends appear after two cycles.</p>
+      </Card>
     )
   }
 
@@ -47,58 +49,69 @@ export function UtilityTrends({ data }: { data: UtilityTrendData }) {
   const latest = series[series.length - 1]
   const avg = Math.round(series.reduce((a, v) => a + v, 0) / series.length)
   const hoverOn = hover != null && hover < pts.length
-  const tipLeftPct = hoverOn ? Math.min(Math.max((pts[hover][0] / 560) * 100, 8), 82) : 0
+  const tipLeftPct = hoverOn ? Math.min(Math.max((pts[hover][0] / W) * 100, 8), 82) : 0
 
   return (
-    <div className="rounded-[20px] border border-line bg-card p-5">
-      <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-base font-semibold text-ink">Utility trends</span>
-        <span className="text-[13px] tabular-nums text-ink-2">
-          {util} · latest {formatCents(latest)} · avg {formatCents(avg)}
-        </span>
+    <Card>
+      <div className="card-h flex-wrap items-start">
+        <div>
+          <h2 className="t-card">Utility trends</h2>
+          <p className="t-cap c-2 mt-0.5">
+            {util === 'All' ? 'Household total' : util} · last {shown} cycles
+          </p>
+        </div>
+        <div className="hstack gap-5">
+          <div>
+            <div className="t-cap c-3">Latest</div>
+            <div className="money">{formatCents(latest)}</div>
+          </div>
+          <div>
+            <div className="t-cap c-3">Average</div>
+            <div className="money">{formatCents(avg)}</div>
+          </div>
+        </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {chips.map(name => {
-          const on = util === name
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setUtil(name)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
-                on
-                  ? 'border border-mint bg-mint text-mint-ink'
-                  : 'border border-line text-ink-2 hover:border-accent/40 hover:text-ink'
-              }`}
-            >
-              {name}
-            </button>
-          )
-        })}
+      <div className="chips mb-4">
+        {chips.map(name => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={util === name}
+            onClick={() => setUtil(name)}
+            className={util === name ? 'chip on' : 'chip'}
+          >
+            {name}
+          </button>
+        ))}
       </div>
 
       <div className="relative">
-        <svg viewBox="0 0 560 190" className="block w-full">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="block h-auto w-full"
+          role="img"
+          aria-label={`${util === 'All' ? 'Household total' : util} by cycle, ${labels[0].label} to ${labels[labels.length - 1].label}`}
+        >
           <defs>
             <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a4c07f" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#a4c07f" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--accent-strong)" stopOpacity="0.38" />
+              <stop offset="1" stopColor="var(--accent-strong)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <line x1={X0} y1={20} x2={X1} y2={20} stroke="rgba(148,163,184,0.08)" />
-          <line x1={X0} y1={85} x2={X1} y2={85} stroke="rgba(148,163,184,0.08)" />
-          <line x1={X0} y1={150} x2={X1} y2={150} stroke="rgba(148,163,184,0.08)" />
+          {[Y0, (Y0 + Y1) / 2, Y1].map(y => (
+            <line key={y} x1={X0} y1={y} x2={X1} y2={y} stroke="var(--border-subtle)" />
+          ))}
           <path d={areaPath} fill="url(#trendFill)" />
-          <path d={linePath} fill="none" stroke="#a4c07f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={linePath} fill="none" stroke="var(--accent-strong)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           {pts.map((p, i) => (
             <circle
               key={i}
               cx={p[0].toFixed(1)}
               cy={p[1].toFixed(1)}
-              r={i === pts.length - 1 ? 5 : 3.5}
-              fill={i === pts.length - 1 ? '#d6e5c8' : '#a4c07f'}
-              stroke="#1c1f2f"
+              r={i === pts.length - 1 ? 6 : 3.5}
+              fill={i === pts.length - 1 ? 'var(--accent)' : 'var(--accent-strong)'}
+              stroke="var(--bg-canvas)"
               strokeWidth="2"
             />
           ))}
@@ -111,7 +124,7 @@ export function UtilityTrends({ data }: { data: UtilityTrendData }) {
                 x={left.toFixed(1)}
                 y={0}
                 width={(right - left).toFixed(1)}
-                height={190}
+                height={H}
                 fill="transparent"
                 className="cursor-crosshair"
                 onMouseEnter={() => setHover(i)}
@@ -123,54 +136,51 @@ export function UtilityTrends({ data }: { data: UtilityTrendData }) {
             <g className="pointer-events-none">
               <line
                 x1={pts[hover][0].toFixed(1)}
-                y1={20}
+                y1={Y0}
                 x2={pts[hover][0].toFixed(1)}
-                y2={150}
-                stroke="rgba(214,229,200,0.35)"
+                y2={Y1}
+                stroke="var(--border-accent)"
                 strokeDasharray="3 3"
               />
-              <circle cx={pts[hover][0].toFixed(1)} cy={pts[hover][1].toFixed(1)} r={6} fill="#d6e5c8" stroke="#1c1f2f" strokeWidth="2" />
+              <circle cx={pts[hover][0].toFixed(1)} cy={pts[hover][1].toFixed(1)} r={7} fill="var(--accent)" stroke="var(--bg-canvas)" strokeWidth="2" />
             </g>
           )}
         </svg>
-        <div className="pointer-events-none absolute right-1 top-0.5 text-[10px] tabular-nums text-ink-3">
-          {formatCents(hi)}
-        </div>
-        <div className="pointer-events-none absolute bottom-3.5 right-1 text-[10px] tabular-nums text-ink-3">
-          {formatCents(lo)}
-        </div>
         {hoverOn && (
           <div
-            className="pointer-events-none absolute top-2.5 -translate-x-1/2 whitespace-nowrap rounded-[10px] border border-accent/35 bg-sidebar px-3 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
+            className="pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-border-accent bg-[var(--bg-canvas-2)] px-3 py-1.5"
             style={{ left: `${tipLeftPct.toFixed(1)}%` }}
           >
-            <div className="text-[13px] font-semibold tabular-nums text-ink">{formatCents(series[hover])}</div>
-            <div className="mt-px text-[11px] text-ink-2">{labels[hover].label}</div>
+            <div className="money">{formatCents(series[hover])}</div>
+            <div className="t-cap c-2">{labels[hover].label}</div>
           </div>
         )}
       </div>
 
-      <div className="mt-1 flex justify-between px-2">
+      <div className="c-3 flex justify-between px-1.5 text-[11px] leading-[14px]">
         {labels.map(c => (
-          <span key={c.cycleId} className="text-[10px] text-ink-3">
-            {shortLabel(c.label)}
-          </span>
+          <span key={c.cycleId}>{shortLabel(c.label)}</span>
         ))}
       </div>
 
-      <div className="mt-4 flex items-center gap-3.5 border-t border-line pt-3.5">
-        <span className="shrink-0 text-xs text-ink-2">Last {shown} cycles</span>
-        <input
-          type="range"
-          min={2}
-          max={maxRange}
-          step={1}
-          value={shown}
-          onChange={e => setRange(Number(e.target.value))}
-          className="flex-1 cursor-pointer accent-[#a4c07f]"
-        />
-        <span className="shrink-0 text-xs text-ink-3">{maxRange}</span>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border-subtle pt-3.5">
+        <label className="flex min-w-[220px] flex-1 items-center gap-3">
+          <span className="t-cap c-2 shrink-0">Cycles shown</span>
+          <input
+            type="range"
+            min={2}
+            max={maxRange}
+            step={1}
+            value={shown}
+            onChange={e => setRange(Number(e.target.value))}
+            className="h-10 min-w-0 flex-1 cursor-pointer accent-[var(--accent-strong)]"
+          />
+          <span className="t-cap c-3 num shrink-0">{shown}</span>
+        </label>
+        <span className="t-cap c-3 num">
+          Low {formatCents(lo)} · High {formatCents(hi)}
+        </span>
       </div>
-    </div>
+    </Card>
   )
 }

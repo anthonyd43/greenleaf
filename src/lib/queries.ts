@@ -5,6 +5,7 @@ import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
 import { deriveUsagePeriod } from '@/lib/usage-period'
 import { shapeUtilityTrends } from '@/lib/trends'
 import { cycleTotalCents } from '@/lib/cycle-total'
+import { summarizePayments, type CollectionSummary } from '@/lib/collection'
 
 export async function listHousemates() {
   return db.select().from(housemates).where(eq(housemates.isActive, true)).orderBy(housemates.id)
@@ -46,6 +47,17 @@ export async function listSplits(billIds: number[]) {
 }
 export async function listPayments(cycleId: number) {
   return db.select().from(payments).where(eq(payments.cycleId, cycleId)).orderBy(payments.housemateId)
+}
+
+export async function listCycleCollections(): Promise<Map<number, CollectionSummary>> {
+  const rows = await db.select().from(payments)
+  const byCycle = new Map<number, typeof rows>()
+  for (const row of rows) {
+    const list = byCycle.get(row.cycleId)
+    if (list) list.push(row)
+    else byCycle.set(row.cycleId, [row])
+  }
+  return new Map([...byCycle].map(([cycleId, list]) => [cycleId, summarizePayments(list)]))
 }
 
 export async function getCycleTotals() {

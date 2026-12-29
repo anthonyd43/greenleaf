@@ -1,284 +1,372 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { useFormStatus } from 'react-dom'
-import { listMonthDays, type AbsRange } from '@/lib/absence-month'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { DaysHome } from '@/components/absences/days-home'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Avatar } from '@/components/ui/avatar'
-import { pillOutline, pillSolid, fieldClass } from '@/components/ui/classes'
+import { Card } from '@/components/ui/card'
+import { listMonthDays, type AbsRange } from '@/lib/absence-month'
+import { createAbsence, saveAbsenceMonth } from '@/lib/actions/absences'
+import { addMonths } from '@/lib/cycle-month'
+import { formatMonth } from '@/lib/dates'
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
 type Housemate = { id: number; name: string }
-type Absence = { id: number; housemateId: number; startDate: string; endDate: string }
+type Absence = AbsRange & { housemateId: number }
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** Adds (or subtracts) whole months to a 'YYYY-MM' string via UTC math. */
-function shiftMonth(month: string, delta: number): string {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(Date.UTC(y, m - 1 + delta, 1))
-  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`
-}
-
-/** Human-readable label for a 'YYYY-MM' string, e.g. 'July 2026'. Computed via UTC. */
-function monthLabel(month: string): string {
-  const [y, m] = month.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
-/**
- * Builds a Mon-first grid of ISO day strings for `month`, with `null` cells
- * for the leading/trailing blanks outside the month. Always built via
- * Date.UTC — never local Date parsing of ISO strings.
- */
 function buildGrid(month: string): (string | null)[] {
   const [y, m] = month.split('-').map(Number)
-  const monthIndex = m - 1
-  const firstWeekday = new Date(Date.UTC(y, monthIndex, 1)).getUTCDay() // 0=Sun..6=Sat
-  const leadBlanks = (firstWeekday + 6) % 7 // Mon-first offset
-  const totalDays = new Date(Date.UTC(y, monthIndex + 1, 0)).getUTCDate()
+  const leadBlanks = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7
+  const totalDays = new Date(Date.UTC(y, m, 0)).getUTCDate()
 
-  const cells: (string | null)[] = []
-  for (let i = 0; i < leadBlanks; i++) cells.push(null)
-  for (let day = 1; day <= totalDays; day++) cells.push(`${y}-${pad2(m)}-${pad2(day)}`)
+  const cells: (string | null)[] = Array(leadBlanks).fill(null)
+  for (let day = 1; day <= totalDays; day++) cells.push(`${month}-${pad2(day)}`)
   while (cells.length % 7 !== 0) cells.push(null)
   return cells
 }
 
-/** Today's month ('YYYY-MM') from the viewer's local clock — a UI default, not date-math on stored data. */
-function currentMonth(): string {
+function localToday(): string {
   const now = new Date()
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
 }
 
-function dayCellClass(isSelected: boolean, isPending: boolean, isToday: boolean): string {
-  const base =
-    'flex h-11 w-full items-center justify-center rounded-xl text-sm transition-colors duration-150'
-  const fill = isSelected ? 'bg-mint font-semibold text-mint-ink' : 'text-ink hover:bg-raised'
-  const ring = isPending ? 'ring-2 ring-accent' : ''
-  const today = !isSelected && isToday ? 'outline outline-1 outline-ink-3/50' : ''
-  return [base, fill, ring, today].filter(Boolean).join(' ')
+const neverChanges = () => () => {}
+
+/** The viewer's date. null on the server and while hydrating: only the browser knows it. */
+function useToday(): string | null {
+  return useSyncExternalStore(neverChanges, localToday, () => null)
 }
 
-/** Submit button — must be a descendant of the <form>; useFormStatus reads the nearest one. */
-function SaveButton({ disabled }: { disabled: boolean }) {
-  const { pending } = useFormStatus()
-  return (
-    <button type="submit" disabled={disabled || pending} className={pillSolid}>
-      {pending ? 'Saving…' : 'Save'}
-    </button>
-  )
+function spokenDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+function dayClass(away: boolean, pending: boolean, today: boolean): string {
+  const fill = pending
+    ? `border-transparent bg-glass-accent font-semibold shadow-[inset_0_0_0_2px_var(--accent)]`
+    : away
+      ? 'border-transparent bg-(--accent) font-semibold text-ink-on-accent'
+      : `bg-glass-surface hover:bg-glass-raised ${today ? 'border-(--border-highlight)' : 'border-border-subtle'}`
+  return `flex h-14 flex-col items-center justify-center rounded-(--radius-md) border text-[15px] font-medium tabular-nums max-rail:h-[46px] ${fill}`
 }
 
 function MonthGrid({
   housemateId,
-  housemateName,
+  firstName,
   month,
-  rangesForHousemate,
-  action,
+  today,
+  ranges,
   onDirtyChange,
+  children,
 }: {
   housemateId: number
-  housemateName: string
+  firstName: string
   month: string
-  rangesForHousemate: AbsRange[]
-  action: (formData: FormData) => void
+  today: string | null
+  ranges: AbsRange[]
   onDirtyChange: (dirty: boolean) => void
+  children: React.ReactNode
 }) {
-  const todayIso = new Date().toISOString().slice(0, 10)
-  const initialDays = useMemo(() => listMonthDays(rangesForHousemate, month), [rangesForHousemate, month])
-  const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set(initialDays))
+  const initialDays = useMemo(() => listMonthDays(ranges, month), [ranges, month])
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initialDays))
   const [note, setNote] = useState('')
 
-  const initialSet = useMemo(() => new Set(initialDays), [initialDays])
-  const { pendingAdds, pendingRemoves } = useMemo(() => {
-    const adds = new Set<string>()
-    const removes = new Set<string>()
-    for (const d of selectedDays) if (!initialSet.has(d)) adds.add(d)
-    for (const d of initialSet) if (!selectedDays.has(d)) removes.add(d)
-    return { pendingAdds: adds, pendingRemoves: removes }
-  }, [selectedDays, initialSet])
-
-  const changeCount = pendingAdds.size + pendingRemoves.size
-  const dirty = changeCount > 0
+  const saved = useMemo(() => new Set(initialDays), [initialDays])
+  const added = [...selected].filter(d => !saved.has(d)).length
+  const removed = initialDays.filter(d => !selected.has(d)).length
+  const changes = added + removed
+  const dirty = changes > 0
 
   useEffect(() => {
     onDirtyChange(dirty)
-    // onDirtyChange is a stable setState from the parent; only re-run when dirty flips.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty])
-
-  const grid = useMemo(() => buildGrid(month), [month])
+  }, [dirty, onDirtyChange])
 
   function toggleDay(iso: string) {
-    setSelectedDays(prev => {
+    setSelected(prev => {
       const next = new Set(prev)
-      if (next.has(iso)) next.delete(iso)
-      else next.add(iso)
+      if (!next.delete(iso)) next.add(iso)
       return next
     })
   }
 
   function reset() {
-    setSelectedDays(new Set(initialDays))
+    setSelected(new Set(initialDays))
     setNote('')
   }
 
-  const daysJson = JSON.stringify(Array.from(selectedDays).sort())
+  const monthName = formatMonth(month).split(' ')[0]
 
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="housemateId" value={housemateId} readOnly />
-      <input type="hidden" name="month" value={month} readOnly />
-      <input type="hidden" name="days" value={daysJson} readOnly />
-
-      <div className="grid grid-cols-7 gap-1 text-center">
+    <>
+      <div
+        className="grid grid-cols-7 gap-1.5 max-rail:gap-1"
+        role="group"
+        aria-label={`${firstName}'s days away, ${formatMonth(month)}`}
+      >
         {WEEKDAYS.map(w => (
-          <div key={w} className="py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-2">
+          <span key={w} className="t-over pb-1 text-center normal-case">
             {w}
-          </div>
+          </span>
         ))}
-        {grid.map((iso, i) => {
-          if (!iso) return <div key={i} />
-          const isSelected = selectedDays.has(iso)
-          const isPending = pendingAdds.has(iso) || pendingRemoves.has(iso)
-          const day = Number(iso.slice(-2))
+        {buildGrid(month).map((iso, i) => {
+          if (!iso) return <span key={i} />
+          const away = selected.has(iso)
+          const pending = away !== saved.has(iso)
+          const isToday = iso === today
           return (
             <button
               key={iso}
               type="button"
               onClick={() => toggleDay(iso)}
-              aria-pressed={isSelected}
-              aria-label={iso}
-              className={dayCellClass(isSelected, isPending, iso === todayIso)}
+              aria-pressed={away}
+              aria-label={[spokenDay(iso), isToday && 'today', away && 'away', pending && 'not saved yet']
+                .filter(Boolean)
+                .join(', ')}
+              className={dayClass(away, pending, isToday)}
             >
-              {day}
+              {Number(iso.slice(-2))}
+              {isToday && <span className="text-[11px] leading-3 font-medium opacity-80">today</span>}
             </button>
           )
         })}
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-ink-2">Note (applied to newly added days)</span>
-        <input
-          name="note"
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          placeholder="e.g. vacation"
-          className={fieldClass}
-        />
-      </label>
+      {children}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-3">
-          Tap a day to toggle it · {housemateName.split(' ')[0]} · {selectedDays.size} days away in {monthLabel(month)}
-        </p>
-        <div className="flex items-center gap-2">
-          {dirty && (
-            <span className="text-xs text-ink-2">{changeCount} unsaved change{changeCount === 1 ? '' : 's'}</span>
-          )}
-          {dirty && (
-            <button type="button" onClick={reset} className={pillOutline}>
-              Reset
-            </button>
-          )}
-          <SaveButton disabled={!dirty} />
+      <form action={saveAbsenceMonth} className="mt-5 flex flex-col gap-4 border-t border-border-subtle pt-4">
+        <input type="hidden" name="housemateId" value={housemateId} />
+        <input type="hidden" name="month" value={month} />
+        <input type="hidden" name="days" value={JSON.stringify([...selected].sort())} />
+
+        {added > 0 && (
+          <label className="field">
+            <span className="label">Note for the newly added days</span>
+            <input
+              name="note"
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              placeholder="e.g. vacation"
+              className="input"
+            />
+          </label>
+        )}
+
+        <div className="flex items-center justify-between gap-4 max-rail:flex-col max-rail:items-stretch">
+          <p className="t-sm c-2 max-rail:text-xs">
+            {firstName} · {selected.size} {selected.size === 1 ? 'day' : 'days'} away in {monthName}
+            {dirty && ` · ${changes} unsaved ${changes === 1 ? 'change' : 'changes'}`}
+          </p>
+          <div className="hstack">
+            {dirty && (
+              <button type="button" onClick={reset} className="btn glassy max-rail:flex-1">
+                Reset
+              </button>
+            )}
+            <SubmitButton className="btn primary max-rail:flex-1" pendingLabel="Saving…" disabled={!dirty}>
+              Save
+            </SubmitButton>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </>
+  )
+}
+
+function RangeForm({
+  housemateId,
+  firstName,
+  blocked,
+  open,
+  onToggle,
+}: {
+  housemateId: number
+  firstName: string
+  blocked: boolean
+  open: boolean
+  onToggle: () => void
+}) {
+  const [start, setStart] = useState('')
+  const panelId = useId()
+
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        className="btn ghost -ml-2"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+      >
+        <CalendarDays className="ic s16" />
+        Add a date range instead
+      </button>
+      {open && (
+        <form
+          id={panelId}
+          action={createAbsence}
+          onReset={() => setStart('')}
+          className="well mt-1 grid grid-cols-[1fr_1fr_1.4fr] gap-3 p-4 max-rail:grid-cols-2 max-rail:p-3.5"
+        >
+          <input type="hidden" name="housemateId" value={housemateId} />
+          <label className="field">
+            <span className="label">Start date</span>
+            <input name="startDate" type="date" className="input num w-full" onChange={e => setStart(e.target.value)} required />
+          </label>
+          <label className="field">
+            <span className="label">End date</span>
+            <input name="endDate" type="date" className="input num w-full" min={start} required />
+          </label>
+          <label className="field max-rail:col-span-2">
+            <span className="label">Note</span>
+            <input name="note" placeholder="e.g. work trip" className="input w-full" />
+          </label>
+          <div className="col-span-full flex items-center justify-between gap-3">
+            <p className="help">{blocked ? 'Save or reset the tapped days first.' : `Adds one trip for ${firstName}.`}</p>
+            <SubmitButton className="btn glassy sm" pendingLabel="Adding…" disabled={blocked}>
+              Add trip
+            </SubmitButton>
+          </div>
+        </form>
+      )}
+    </div>
   )
 }
 
 export function AbsenceCalendar({
   housemates,
   absences,
-  action,
+  viewerId,
+  cycleMonth,
+  serverToday,
+  children,
 }: {
   housemates: Housemate[]
   absences: Absence[]
-  action: (formData: FormData) => void
+  viewerId: number | null
+  cycleMonth: string | null
+  /** Picks the month to show until the browser's own date is known. */
+  serverToday: string
+  children: React.ReactNode
 }) {
-  const [housemateId, setHousemateId] = useState<number | null>(housemates[0]?.id ?? null)
-  const [month, setMonth] = useState<string>(currentMonth())
+  const [housemateId, setHousemateId] = useState(viewerId ?? housemates[0]?.id ?? null)
+  const today = useToday()
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  const month = pickedMonth ?? (today ?? serverToday).slice(0, 7)
   const [dirty, setDirty] = useState(false)
+  const [rangeOpen, setRangeOpen] = useState(false)
 
-  const rangesForHousemate: AbsRange[] = useMemo(
-    () =>
-      absences
-        .filter(a => a.housemateId === housemateId)
-        .map(a => ({ id: a.id, startDate: a.startDate, endDate: a.endDate, note: null })),
-    [absences, housemateId],
-  )
-
-  const dataHash = rangesForHousemate.map(r => `${r.id}:${r.startDate}:${r.endDate}`).join('|')
-  const gridKey = `${housemateId}-${month}-${dataHash}`
-
-  if (housemateId == null) {
-    return <p className="text-sm text-ink-2">Add a housemate first.</p>
-  }
-
-  const selectedHousemate = housemates.find(h => h.id === housemateId)
+  const ranges = useMemo(() => absences.filter(a => a.housemateId === housemateId), [absences, housemateId])
+  const selected = housemates.find(h => h.id === housemateId)
+  const firstName = selected?.name.split(' ')[0] ?? ''
+  const gridKey = [housemateId, month, ...ranges.map(r => `${r.id}:${r.startDate}:${r.endDate}`)].join('|')
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {housemates.map(h => (
-            <button
-              key={h.id}
-              type="button"
-              disabled={dirty}
-              onClick={() => setHousemateId(h.id)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 disabled:opacity-50 ${
-                h.id === housemateId ? 'border-accent/40 bg-accent/10 text-ink' : 'border-line text-ink-2 hover:text-ink'
-              }`}
-            >
-              <Avatar name={h.name} size={22} />
-              {h.name.split(' ')[0]}
-            </button>
-          ))}
-        </div>
+    <div className="cols">
+      <div className="col">
+        <Card role="group" aria-label="Calendar">
+          <div className="card-h">
+            <h2 className="t-card">Calendar</h2>
+          </div>
+          {housemateId == null ? (
+            <p className="t-sm c-2">Add a housemate first.</p>
+          ) : (
+            <>
+              <div className="between mb-5 max-rail:flex-col max-rail:items-stretch">
+                <div className="chips max-rail:gap-1.5" role="group" aria-label="Housemate">
+                  {housemates.map(h => {
+                    const on = h.id === housemateId
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={dirty}
+                        onClick={() => setHousemateId(h.id)}
+                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-rail:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
+                      >
+                        <Avatar
+                          name={h.name}
+                          me={h.id === viewerId}
+                          size={24}
+                          className={on ? 'border-transparent bg-ink-on-accent text-(--accent)' : undefined}
+                        />
+                        {h.name.split(' ')[0]}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="flex items-center gap-1 max-rail:justify-between">
+                  <button
+                    type="button"
+                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    disabled={dirty}
+                    onClick={() => setPickedMonth(addMonths(month, -1))}
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft className="ic" />
+                  </button>
+                  <span className="t-strong min-w-[116px] text-center whitespace-nowrap" aria-live="polite">
+                    {formatMonth(month)}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    disabled={dirty}
+                    onClick={() => setPickedMonth(addMonths(month, 1))}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight className="ic" />
+                  </button>
+                </div>
+              </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={dirty}
-            onClick={() => setMonth(m => shiftMonth(m, -1))}
-            aria-label="Previous month"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-raised hover:text-ink disabled:opacity-40"
-          >
-            ‹
-          </button>
-          <span className="min-w-[8rem] text-center text-sm font-semibold text-ink">{monthLabel(month)}</span>
-          <button
-            type="button"
-            disabled={dirty}
-            onClick={() => setMonth(m => shiftMonth(m, 1))}
-            aria-label="Next month"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-raised hover:text-ink disabled:opacity-40"
-          >
-            ›
-          </button>
-        </div>
+              {dirty && (
+                <p className="help mb-3">Save or reset first. Housemate and month stay locked until then.</p>
+              )}
+
+              <MonthGrid
+                key={gridKey}
+                housemateId={housemateId}
+                firstName={firstName}
+                month={month}
+                today={today}
+                ranges={ranges}
+                onDirtyChange={setDirty}
+              >
+                <RangeForm
+                  housemateId={housemateId}
+                  firstName={firstName}
+                  blocked={dirty}
+                  open={rangeOpen}
+                  onToggle={() => setRangeOpen(o => !o)}
+                />
+              </MonthGrid>
+            </>
+          )}
+        </Card>
       </div>
 
-      {dirty && <p className="text-xs text-ink-2">Save or reset first — housemate and month are locked while you have unsaved changes.</p>}
-
-      <MonthGrid
-        key={gridKey}
-        housemateId={housemateId}
-        housemateName={selectedHousemate?.name ?? ''}
-        month={month}
-        rangesForHousemate={rangesForHousemate}
-        action={action}
-        onDirtyChange={setDirty}
-      />
+      <div className="side rail:w-[360px]">
+        <DaysHome
+          month={month}
+          isCycleMonth={month === cycleMonth}
+          housemates={housemates}
+          absences={absences}
+          viewerId={viewerId}
+        />
+        {children}
+      </div>
     </div>
   )
 }

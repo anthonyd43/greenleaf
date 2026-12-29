@@ -1,0 +1,97 @@
+'use client'
+
+import Link from 'next/link'
+import { useOptimistic, useTransition } from 'react'
+import { twMerge } from 'tailwind-merge'
+import { VenmoButton } from '@/components/venmo-button'
+import { Avatar } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { markVenmoRequested, togglePayment } from '@/lib/actions/cycle'
+import { formatCents } from '@/lib/money'
+import { PAYMENT_STATE, paymentState } from '@/lib/status'
+
+const SMALL = 'btn sm'
+const TOGGLE_LOOK = { paid: 'ghost', requested: 'primary', unpaid: 'glassy' }
+
+export function SettleRow({
+  paymentId,
+  name,
+  me,
+  amountDueCents,
+  paid,
+  venmoRequested,
+  venmoUsername,
+  venmoHref,
+}: {
+  paymentId: number
+  name: string
+  me: boolean
+  amountDueCents: number
+  paid: boolean
+  venmoRequested: boolean
+  venmoUsername: string | null
+  venmoHref: string | null
+}) {
+  const [shownPaid, setShownPaid] = useOptimistic(paid)
+  const [pending, startTransition] = useTransition()
+  const state = paymentState({ paid: shownPaid, venmoRequested })
+  const first = name.split(' ')[0]
+
+  function toggle() {
+    if (pending) return
+    startTransition(async () => {
+      setShownPaid(!shownPaid)
+      const fd = new FormData()
+      fd.set('paymentId', String(paymentId))
+      fd.set('field', 'paid')
+      await togglePayment(fd)
+    })
+  }
+
+  return (
+    <div className="row max-rail:grid max-rail:grid-cols-[36px_auto_1fr_auto] max-rail:gap-y-2.5 max-rail:[grid-template-areas:'av_who_who_amt'_'._badge_act_act']">
+      <Avatar name={name} me={me} className="max-rail:[grid-area:av]" />
+      <div className="grow max-rail:[grid-area:who]">
+        <div className="title">{me ? `${first} (you)` : first}</div>
+        <div className="meta max-rail:whitespace-normal">
+          {me ? (
+            'Your share'
+          ) : venmoUsername ? (
+            `@${venmoUsername}`
+          ) : (
+            <>
+              No Venmo username yet ·{' '}
+              <Link href="/settings" className="link text-xs max-rail:-my-2 max-rail:py-2">Add in Settings</Link>
+            </>
+          )}
+        </div>
+      </div>
+      <span className="w-[104px] flex-none max-rail:w-auto max-rail:self-center max-rail:[grid-area:badge]">
+        <Badge variant={PAYMENT_STATE[state].badge}>{PAYMENT_STATE[state].label}</Badge>
+      </span>
+      <span className="money min-w-20 text-right max-rail:[grid-area:amt]">{formatCents(amountDueCents)}</span>
+      <div className="flex w-[184px] flex-none justify-end gap-2 max-rail:w-auto max-rail:[grid-area:act]">
+        {state !== 'paid' && !me && venmoHref && (
+          <VenmoButton
+            href={venmoHref}
+            onTapAction={() => markVenmoRequested(paymentId)}
+            className={twMerge(SMALL, state === 'requested' ? 'glassy' : 'primary')}
+            label={`${state === 'requested' ? 'Remind' : 'Request from'} ${first}`}
+          >
+            {state === 'requested' ? 'Remind' : 'Request'}
+          </VenmoButton>
+        )}
+        {/* One button for both directions, never natively disabled, so it keeps keyboard focus. */}
+        <button
+          type="button"
+          className={twMerge(SMALL, TOGGLE_LOOK[state])}
+          aria-label={state === 'paid' ? `Undo: ${first} paid` : `Mark paid: ${first}`}
+          aria-disabled={pending}
+          onClick={toggle}
+        >
+          {state === 'paid' ? 'Undo' : 'Mark paid'}
+        </button>
+      </div>
+    </div>
+  )
+}

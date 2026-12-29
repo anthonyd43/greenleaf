@@ -1,91 +1,171 @@
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
-import { getCycleTotals, getOpenCycle } from '@/lib/queries'
+import { ArrowRight, ChevronRight } from 'lucide-react'
+import { cycleName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
 import { formatCents } from '@/lib/money'
-import { Card } from '@/components/ui/card'
+import { getCycleTotals, listBills, listCycleCollections, listHousemates, listPayments } from '@/lib/queries'
+import { CYCLE_STATUS, paymentState } from '@/lib/status'
+import { getViewer } from '@/lib/viewer'
+import type { CollectionSummary } from '@/lib/collection'
+import { StartCycleCard } from '@/components/start-cycle-card'
 import { Badge } from '@/components/ui/badge'
+import { CycleStepper } from '@/components/ui/cycle-stepper'
 import { PageHeader } from '@/components/ui/page-header'
 
 export const dynamic = 'force-dynamic'
 
+type CycleTotal = Awaited<ReturnType<typeof getCycleTotals>>[number]
+
+const COVER = 'after:absolute after:inset-0 after:rounded-[inherit]'
+
 export default async function CyclesPage() {
-  const [totals, open] = await Promise.all([getCycleTotals(), getOpenCycle()])
-  const openTotal = open ? totals.find(t => t.cycleId === open.id) : null
-  const settled = [...totals].reverse().filter(t => t.cycleId !== open?.id)
-  const maxTotal = Math.max(1, ...settled.map(s => s.totalCents))
+  const [totals, billRows, collections] = await Promise.all([
+    getCycleTotals(),
+    listBills(),
+    listCycleCollections(),
+  ])
+  const newestFirst = [...totals].reverse()
+  const open = newestFirst.filter(c => c.status === 'open')
+  const settling = newestFirst.filter(c => c.status === 'finalized' || c.status === 'requested')
+  const settled = newestFirst.filter(c => c.status === 'settled')
+  const maxTotal = Math.max(1, ...settled.map(c => c.totalCents))
   const avg = settled.length
-    ? Math.round(settled.reduce((a, s) => a + s.totalCents, 0) / settled.length)
+    ? Math.round(settled.reduce((a, c) => a + c.totalCents, 0) / settled.length)
     : 0
+  const billCount = (cycleId: number) => {
+    const n = billRows.filter(r => r.bill.cycleId === cycleId && r.bill.status === 'confirmed').length
+    return `${n} ${n === 1 ? 'bill' : 'bills'}`
+  }
+  const today = new Date().toISOString().slice(0, 10)
 
   return (
-    <div className="mx-auto max-w-[820px] space-y-5">
-      <PageHeader title="Cycles" sub="Every month's bills, splits, and settlement" />
+    <div className="mx-auto flex max-w-[900px] flex-col gap-5 max-rail:gap-4">
+      <PageHeader title="Cycles" sub="Every month’s bills, splits and settlement" />
 
-      {open && (
-        <Link href={`/cycles/${open.id}`} className="block">
-          <Card className="border-accent/30 p-0 transition-colors duration-150 hover:border-accent/50">
-            <div
-              className="flex flex-wrap items-center justify-between gap-3 rounded-t-[20px] px-5 py-4"
-              style={{ background: 'linear-gradient(120deg, rgba(164,192,127,0.1), transparent)' }}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-[15px] font-semibold text-ink">{open.label}</span>
-                <Badge variant="open">open</Badge>
+      {open.length === 0 && <StartCycleCard />}
+
+      {open.map(c => {
+        const month = labelToMonth(c.label)
+        const left = month ? daysLeftInMonth(month, today) : null
+        return (
+          <section
+            key={c.cycleId}
+            className="glass accent card flex flex-col gap-4 p-6 max-rail:p-5"
+            aria-label="Current cycle"
+          >
+            <div className="between">
+              <h2 className="t-title">
+                <Link href={`/cycles/${c.cycleId}`} className={COVER}>{cycleName(c.label)}</Link>
+              </h2>
+              <Badge variant={CYCLE_STATUS.open.badge}>{CYCLE_STATUS.open.label}</Badge>
+            </div>
+            <CycleStepper status={c.status} />
+            <div className="between border-t border-border-accent pt-4 max-rail:flex-col max-rail:items-stretch">
+              <div>
+                <div className="t-cap c-2">Household total</div>
+                <div className="money lg">{formatCents(c.totalCents)}</div>
+                <p className="t-cap c-2 mt-1">
+                  Cycle #{c.cycleNumber} · {billCount(c.cycleId)}
+                  {left != null && ` · ${left} ${left === 1 ? 'day' : 'days'} left`}
+                </p>
               </div>
-              <span className="text-xl font-bold tabular-nums text-ink">
-                {formatCents(openTotal?.totalCents ?? 0)}
-              </span>
+              <Link href={`/cycles/${c.cycleId}`} className="btn primary relative z-10">
+                Review &amp; finalize
+                <ArrowRight className="ic s16" />
+              </Link>
             </div>
-            <div className="flex items-center justify-between border-t border-line px-5 py-3.5">
-              <span className="text-xs text-ink-3">
-                Finalizing freezes dues and unlocks Venmo requests
-              </span>
-              <span className="text-[13px] text-accent">View splits →</span>
-            </div>
-          </Card>
-        </Link>
+          </section>
+        )
+      })}
+
+      {settling.length > 0 && (
+        <>
+          <h2 className="t-over mt-2 px-1">Needs settling</h2>
+          {settling.map(c => (
+            <SettlingCard key={c.cycleId} cycle={c} collection={collections.get(c.cycleId)} />
+          ))}
+        </>
       )}
 
       {settled.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold text-ink">Settled</h2>
-            <span className="text-xs tabular-nums text-ink-3">avg {formatCents(avg)} / cycle</span>
+        <>
+          <div className="between mt-2 px-1">
+            <h2 className="t-over">Settled</h2>
+            <span className="t-cap c-2 num">avg {formatCents(avg)} per cycle</span>
           </div>
-          <Card className="p-0">
-            <div className="divide-y divide-line">
+          <section className="glass card flush" aria-label="Settled cycles">
+            <div className="rows">
               {settled.map(c => (
-                <Link
-                  key={c.cycleId}
-                  href={`/cycles/${c.cycleId}`}
-                  className="flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-[rgba(148,163,184,0.04)]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-ink">{c.label}</div>
-                    <div className="text-xs text-ink-2">cycle #{c.cycleNumber} · {c.status}</div>
+                <Link key={c.cycleId} href={`/cycles/${c.cycleId}`} className="row">
+                  <div className="grow">
+                    <div className="title">{cycleName(c.label)}</div>
+                    <div className="meta">Cycle #{c.cycleNumber} · {billCount(c.cycleId)}</div>
                   </div>
-                  <div className="hidden h-1.5 w-[90px] rounded-full bg-raised rail:block">
-                    <div
-                      className="h-1.5 rounded-full bg-ink-3 opacity-70"
-                      style={{ width: `${Math.round((c.totalCents / maxTotal) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-sm font-semibold tabular-nums text-ink">{formatCents(c.totalCents)}</span>
-                  <ChevronRight size={16} className="text-ink-3" />
+                  <span className="bar only-d mr-3 w-[220px] flex-none" aria-hidden="true">
+                    <i style={{ width: `${Math.round((c.totalCents / maxTotal) * 100)}%` }} />
+                  </span>
+                  <Badge variant={CYCLE_STATUS.settled.badge}>{CYCLE_STATUS.settled.label}</Badge>
+                  <span className="money min-w-[68px] text-right max-rail:min-w-0">{formatCents(c.totalCents)}</span>
+                  <ChevronRight className="ic s16 c-3" />
                 </Link>
               ))}
             </div>
-          </Card>
-        </div>
-      )}
-
-      {!open && settled.length === 0 && (
-        <Card>
-          <p className="text-ink-2">
-            No cycles yet — <Link href="/bills" className="text-accent underline">start one on the Bills page</Link>.
-          </p>
-        </Card>
+          </section>
+        </>
       )}
     </div>
   )
+}
+
+async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collection: CollectionSummary | undefined }) {
+  const name = cycleName(cycle.label)
+  const href = `/cycles/${cycle.cycleId}`
+  const percent = collection?.dueCents ? Math.round((collection.paidCents / collection.dueCents) * 100) : 0
+  const action = collection ? 'Settle up' : 'View cycle'
+
+  return (
+    <section className="glass card flex flex-col gap-3.5" aria-label={`${name}, needs settling`}>
+      <div className="between max-rail:items-start">
+        <div className="hstack wrap gap-x-3 gap-y-1.5">
+          <h3 className="t-section">
+            <Link href={href} className={COVER}>{name}</Link>
+          </h3>
+          <Badge variant={CYCLE_STATUS[cycle.status].badge}>{CYCLE_STATUS[cycle.status].label}</Badge>
+        </div>
+        <span className="money lg">{formatCents(cycle.totalCents)}</span>
+      </div>
+      {collection && (
+        <div>
+          <div className="t-sm num mb-2">
+            Collected {formatCents(collection.paidCents)} of {formatCents(collection.dueCents)}
+          </div>
+          <div className="bar" role="img" aria-label={`${percent}% collected`}>
+            <i style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+      )}
+      <div className="between max-rail:-mb-2 max-rail:flex-col max-rail:items-start max-rail:gap-0.5">
+        <span className="t-cap c-2 text-balance">{collection && <WhoOwes cycleId={cycle.cycleId} />}</span>
+        <Link href={href} className="link relative z-10 flex-none max-rail:min-h-10" aria-label={`${action} ${name}`}>
+          {action}
+          <ArrowRight className="ic s14" />
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+async function WhoOwes({ cycleId }: { cycleId: number }) {
+  const [rows, mates, viewer] = await Promise.all([listPayments(cycleId), listHousemates(), getViewer()])
+  const meId = viewer?.housemate?.id
+  const paid = rows.filter(r => r.paid).length
+  const noneSent = rows.every(r => !r.paid && !r.venmoRequested)
+  const owing = rows.flatMap(r => {
+    const state = paymentState(r)
+    if (state === 'paid') return []
+    if (r.housemateId === meId) return ['your share unpaid']
+    const mate = mates.find(h => h.id === r.housemateId)
+    if (!mate) return []
+    return [`${mate.name.split(' ')[0]} ${state === 'requested' ? 'requested' : 'not requested'}`]
+  })
+  return [`${paid} of ${rows.length} housemates paid`, ...(noneSent ? ['requests not sent yet'] : owing)].join('\u00a0· ')
 }

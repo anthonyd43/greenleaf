@@ -89,6 +89,22 @@ export type CycleResult = {
 }
 
 /**
+ * Where each personal bill is metered: owner bill id → id of the shared bill it is taken out of,
+ * the largest one of its target utility. An owner bill with no such bill is left out.
+ */
+export function hostBills(
+  bills: Pick<EngineBill, 'id' | 'utilityId' | 'amountCents' | 'ownerId' | 'deductFromUtilityId'>[],
+): Map<number, number> {
+  const hosts = new Map<number, number>()
+  for (const owned of bills.filter(b => b.ownerId != null && b.deductFromUtilityId != null)) {
+    const targets = bills.filter(b => b.utilityId === owned.deductFromUtilityId && b.ownerId == null)
+    if (targets.length === 0) continue
+    hosts.set(owned.id, targets.reduce((a, b) => (b.amountCents > a.amountCents ? b : a)).id)
+  }
+  return hosts
+}
+
+/**
  * Splits every bill in a cycle. Owner bills (personal charging) are owed entirely
  * by their owner AND deducted from the largest bill of their target utility
  * before that bill is split — the metered total includes the personal usage.
@@ -100,12 +116,11 @@ export type CycleResult = {
 export function computeCycleSplits(
   bills: EngineBill[], housemates: EngineHousemate[], absences: EngineAbsence[],
 ): CycleResult {
+  const hosts = hostBills(bills)
   const deduction = new Map<number, number>() // billId → cents to subtract
-  for (const owned of bills.filter(b => b.ownerId != null && b.deductFromUtilityId != null)) {
-    const targets = bills.filter(b => b.utilityId === owned.deductFromUtilityId && b.ownerId == null)
-    if (targets.length === 0) continue
-    const largest = targets.reduce((a, b) => (b.amountCents > a.amountCents ? b : a))
-    deduction.set(largest.id, (deduction.get(largest.id) ?? 0) + owned.amountCents)
+  for (const owned of bills) {
+    const host = hosts.get(owned.id)
+    if (host != null) deduction.set(host, (deduction.get(host) ?? 0) + owned.amountCents)
   }
 
   const splits: BillSplit[] = []

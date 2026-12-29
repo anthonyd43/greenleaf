@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addMonths, cycleUsageDefaults, daysLeftInMonth, defaultNewCycleMonth, labelToMonth, monthsBetween, monthToLabel,
+  addMonths, cycleAbbreviation, cycleName, cycleShortName, cycleUsageDefaults, daysLeftInMonth, defaultNewCycleMonth, labelToMonth, monthsBetween, monthToLabel,
   nextMonth,
 } from '@/lib/cycle-month'
 
@@ -112,5 +112,21 @@ describe('daysLeftInMonth', () => {
   })
   it('returns null when today is outside the month', () => {
     expect(daysLeftInMonth('2026-07', '2026-08-02')).toBeNull()
+  })
+})
+
+describe('cycle names', () => {
+  it('names a single month the same way however its label is written', () => {
+    for (const label of ['Dec 2026', 'December 2026']) {
+      expect(cycleName(label)).toBe('December 2026')
+      expect(cycleShortName(label)).toBe('December')
+      expect(cycleAbbreviation(label)).toBe('Dec 2026')
+    }
+  })
+
+  it.each(['Jun–Jul 2025', 'Cycle 14'])('keeps %s as written', label => {
+    expect(cycleName(label)).toBe(label)
+    expect(cycleShortName(label)).toBe(label)
+    expect(cycleAbbreviation(label)).toBe(label)
   })
 })

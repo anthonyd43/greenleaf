@@ -7,6 +7,7 @@ import { db } from '@/db'
 import { absences, billCycles, bills, payments, splits, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
 import { listHousemates } from '@/lib/queries'
+import { cycleStatusFromPayments } from '@/lib/status'
 import { requireUser } from './guard'
 
 async function engineBills(cycleId: number): Promise<EngineBill[]> {
@@ -78,10 +79,7 @@ async function advanceCycleStatusFromPayments(cycleId: number) {
   const cycle = (await db.select().from(billCycles).where(eq(billCycles.id, cycleId)))[0]
   if (cycle && cycle.status !== 'open') {
     const all = await db.select().from(payments).where(eq(payments.cycleId, cycleId))
-    const status = all.every(p => p.paid) ? 'settled'
-      : all.every(p => p.venmoRequested) ? 'requested'
-      : 'finalized'
-    await db.update(billCycles).set({ status }).where(eq(billCycles.id, cycleId))
+    await db.update(billCycles).set({ status: cycleStatusFromPayments(all) }).where(eq(billCycles.id, cycleId))
   }
 }
 
