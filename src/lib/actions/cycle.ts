@@ -100,22 +100,22 @@ async function advanceCycleStatusFromPayments(cycleId: number) {
   }
 }
 
-export async function togglePayment(formData: FormData) {
+/**
+ * Record whether a share is paid. The caller says which, so a tap from a page that is out of date
+ * lands on what its button said instead of undoing someone else's mark.
+ */
+export async function setPaymentPaid(paymentId: number, paid: boolean) {
   await requireUser()
-  const paymentId = z.coerce.number().int().positive().parse(formData.get('paymentId'))
-  const field = z.enum(['venmoRequested', 'paid']).parse(formData.get('field'))
-  const row = (await db.select().from(payments).where(eq(payments.id, paymentId)))[0]
+  const id = z.number().int().positive().parse(paymentId)
+  const value = z.boolean().parse(paid)
+  const row = (await db.select().from(payments).where(eq(payments.id, id)))[0]
   if (!row) throw new Error('payment not found')
-  await db.update(payments).set({ [field]: !row[field] }).where(eq(payments.id, paymentId))
+  await db.update(payments).set({ paid: value }).where(eq(payments.id, id))
   await advanceCycleStatusFromPayments(row.cycleId)
   revalidatePath(`/cycles/${row.cycleId}`); revalidatePath('/')
 }
 
-/**
- * Idempotently mark a payment's venmo request as sent. Unlike togglePayment, this never flips
- * back to false — double-tapping the Request button (e.g. from a stale render before revalidation
- * lands) is safe because the operation always converges to venmoRequested = true.
- */
+/** Mark a payment's Venmo request as sent. Tapping Request twice leaves it sent. */
 export async function markVenmoRequested(paymentId: number) {
   await requireUser()
   const id = z.number().int().positive().parse(paymentId)
