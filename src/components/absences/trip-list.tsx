@@ -37,7 +37,7 @@ export function TripList({ trips }: { trips: Trip[] }) {
           <div className="chips px-5 pb-4 max-rail:px-4 max-rail:pb-3" role="group" aria-label="Filter trips">
             {[[null, 'All'] as const, ...travellers].map(([id, label]) => (
               <button
-                key={label}
+                key={id ?? 'all'}
                 type="button"
                 aria-pressed={filter === id}
                 onClick={() => setPicked(id)}
