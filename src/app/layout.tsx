@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
-import { auth, signOut } from "@/auth";
-import { Sidebar } from "@/components/ui/sidebar";
+import { auth } from "@/auth";
+import { AppShell } from "@/components/ui/app-nav";
+import { Backdrop } from "@/components/ui/backdrop";
+import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -20,24 +22,22 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  async function doSignOut() {
-    'use server'
-    await signOut({ redirectTo: '/signin' })
-  }
-
-  const session = await auth()
-  const userInitial =
-    session?.user?.name?.[0]?.toUpperCase() ?? session?.user?.email?.[0]?.toUpperCase()
+  const session = await auth();
+  // This lookup reads the database. If it fails, the shell still renders, so the page's
+  // error screen has somewhere to appear.
+  const viewer = session?.user ? await getViewer().catch(() => null) : null;
 
   return (
-    <html lang="en" className={`${bricolage.variable} h-full antialiased`}>
-      <body className="font-sans antialiased">
-        <div className="flex min-h-dvh">
-          <Sidebar signOutAction={doSignOut} userInitial={userInitial} />
-          <main className="min-w-0 flex-1 px-4 pb-[100px] pt-5 rail:px-9 rail:py-8">
-            <div className="mx-auto max-w-[1200px]">{children}</div>
-          </main>
-        </div>
+    <html lang="en" className={bricolage.variable}>
+      <body>
+        <Backdrop />
+        {session?.user ? (
+          <AppShell firstName={viewer?.firstName ?? "Your"} initial={viewer?.initial ?? "?"}>
+            {children}
+          </AppShell>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );
