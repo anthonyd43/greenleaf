@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { InviteCard } from '@/components/settings/invite-card'
 import { SaveForm } from '@/components/settings/save-form'
 import { SectionNav } from '@/components/settings/section-nav'
 import { UtilityRow } from '@/components/settings/utility-row'
@@ -9,7 +10,8 @@ import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
 import { signOutAction } from '@/lib/actions/auth'
 import { updateHousemate } from '@/lib/actions/settings'
-import { listHousemates, listUtilities } from '@/lib/queries'
+import { cycleName } from '@/lib/cycle-month'
+import { getOpenCycle, listHousemates, listUtilities } from '@/lib/queries'
 import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +23,10 @@ const SECTIONS = [
 ]
 
 export default async function SettingsPage() {
-  const [mates, utils, viewer] = await Promise.all([listHousemates(), listUtilities(), getViewer()])
+  const [mates, utils, viewer, openCycle] = await Promise.all([
+    listHousemates(), listUtilities(), getViewer(), getOpenCycle(),
+  ])
+  const openCycleName = openCycle ? cycleName(openCycle.label) : null
   const firstNameOf = (id: number) => mates.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
 
   return (
@@ -68,6 +73,7 @@ export default async function SettingsPage() {
               </Card>
             )
           })}
+          <InviteCard openCycleName={openCycleName} />
         </div>
       </section>
 

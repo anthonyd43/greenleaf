@@ -5,24 +5,51 @@ import { and, eq, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db'
 import { housemates, utilities } from '@/db/schema'
+import type { ActionResult } from '@/lib/action-result'
 import { MAX_INTERVAL_MONTHS } from '@/lib/fixed-bills'
+import { resolveInvite } from '@/lib/household'
 import { parseAmountToCents } from '@/lib/money'
+import { listAllHousemates } from '@/lib/queries'
 import { requireUser } from './guard'
 
-const schema = z.object({
-  id: z.coerce.number().int().positive(),
-  name: z.string().min(1),
-  email: z.string().email(),
-  venmoUsername: z.string().optional(),
+const housemateFields = z.object({
+  name: z.string().trim().min(1, 'Enter a name.'),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  venmoUsername: z.string().trim().transform(v => v.replace(/^@/, '')).optional(),
 })
+
+const housemateUpdate = housemateFields.extend({ id: z.coerce.number().int().positive() })
 
 export async function updateHousemate(formData: FormData) {
   await requireUser()
-  const d = schema.parse(Object.fromEntries(formData))
+  const d = housemateUpdate.parse(Object.fromEntries(formData))
   await db.update(housemates).set({
-    name: d.name, email: d.email.toLowerCase(), venmoUsername: d.venmoUsername || null,
+    name: d.name, email: d.email, venmoUsername: d.venmoUsername || null,
   }).where(eq(housemates.id, d.id))
   revalidatePath('/settings')
+}
+
+export async function inviteHousemate(formData: FormData): Promise<ActionResult> {
+  await requireUser()
+  const parsed = housemateFields.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
+  const { name, email } = parsed.data
+  const venmoUsername = parsed.data.venmoUsername || null
+  const taken: ActionResult = { ok: false, error: `${email} is already in the household.` }
+
+  const outcome = resolveInvite(email, await listAllHousemates())
+  if (outcome.kind === 'already-member') return taken
+  if (outcome.kind === 'reactivate') {
+    await db.update(housemates).set({ isActive: true, name, venmoUsername }).where(eq(housemates.id, outcome.id))
+  } else {
+    const inserted = await db.insert(housemates).values({ name, email, venmoUsername })
+      .onConflictDoNothing({ target: housemates.email })
+      .returning({ id: housemates.id })
+    if (inserted.length === 0) return taken
+  }
+  // Membership changes the open cycle's split, so every page is out of date.
+  revalidatePath('/', 'layout')
+  return { ok: true }
 }
 
 const utilitySchema = z.object({
