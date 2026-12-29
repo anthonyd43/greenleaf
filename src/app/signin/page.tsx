@@ -8,7 +8,7 @@ const REFUSED = {
   title: 'That Google account isn’t on the invite list.',
   body: (
     <>
-      It can’t sign in yet. Ask a housemate to set it as your email in <span className="whitespace-nowrap">Settings → Housemates</span>,
+      It can’t sign in yet. Ask a housemate to invite this email in <span className="whitespace-nowrap">Settings → Housemates</span>,
       then try again.
     </>
   ),
