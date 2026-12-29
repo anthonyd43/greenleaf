@@ -12,7 +12,6 @@ A cycle is one calendar month of bills. While it is open, the splits are a live 
 
 ## How to get to it (user POV)
 
-- On Overview (`/`), choose `Review` beside `December is ready to finalize` under `Needs attention`.
 - On Overview, choose `View splits` under `Bills this cycle`.
 - On Bills (`/bills`), choose `View splits` under the bill list.
 - On Cycles (`/cycles`), choose the open cycle's name or `Review & finalize` in the `Current cycle` card.
@@ -27,20 +26,20 @@ Preconditions:
 - `/cycles/7` is `December 2026`, with 7 confirmed bills and a button `Finalize December`.
 - `$V sql "select status from bill_cycles where id = 7"` returns `open`, and `$V sql "select count(*) from payments where cycle_id = 7"` returns `0`.
 
-- **Entry links.** On `/`, the region `Needs attention` has a link `Review December` (shown as `Review`). On `/cycles`, the region `Current cycle` has a link `Review & finalize`. Both have the `href` `/cycles/7`. Proven 2026-12-28 by reading the `href`; the clicks are (unproven).
+- **Entry link.** On `/cycles`, the region `Current cycle` has a link `Review & finalize` whose `href` is `/cycles/7`. Proven 2026-12-28 by reading the `href`; the click is (unproven).
 - **Open the review.** Open `/cycles/7`. It shows the heading `December 2026`, the text `Cycle #18 · live estimate · recalculates as bills and absences change`, `Household total` `$431.45`, and `Your share` `$132.70`. Proven 2026-12-28.
 - **Read the splits.** In the region `Splits` the tag reads `Live estimate`. The table's header shows days home (`Maya (you) 31 d`, `Jonah 26 d`, `Priya 31 d`, `Leo 24 d`) and the `Total` row reads `$431.45 · $132.70 · $89.17 · $101.10 · $108.54`. Electricity shows `shared $128.45 after charging`. Proven 2026-12-28.
 - **Read the checklist.** Under the heading `Ready to finalize?` the count reads `3 of 3` and the items are `7 bills confirmed`, `Usage periods set` (`Every usage bill has a usage period`) and `Absences logged` (`Jonah 5 days, Leo 7 days ·` with a link `Absences`). Proven 2026-12-28.
 - **Finalize.** Click the button `Finalize December`. The text reads `Cycle #18 · amounts frozen`, the Splits tag reads `Frozen`, a region `Settle up` appears with `of $431.51` beside the collected amount, and Jonah's and Priya's rows carry the links `Request from Jonah` and `Request from Priya`. Proven 2026-12-28.
 - **Stored dues.** Run `$V sql "select housemate_id, amount_due_cents, paid, venmo_requested from payments where cycle_id = 7 order by housemate_id"`. Four rows: `13270`, `8917`, `10110`, `10854`, all `f,f`.
 - **Cycle list after finalizing.** Open `/cycles`. There is no region `Current cycle`. A region `December 2026, needs settling` reads `0 of 4 housemates paid · requests not sent yet`, and the heading `Start January 2027` sits above a form with the textbox `Cycle year` and the button `Start cycle`. Proven 2026-12-28.
-- **Overview after finalizing.** Open `/`. The heading `Start January 2027` is shown, and the region `Needs attention` reads `December has $431.51 uncollected` and `0 of 4 paid · 4 unpaid` with a link `Settle up December`. Proven 2026-12-28.
+- **Overview after finalizing.** Open `/`. The tag beside `December 2026` reads `Finalized`, the text reads `Cycle #18 · no open cycle`, and the heading `Start January 2027` sits under `December finalized`. Overview shows no dues to collect. Proven 2026-12-28.
 - **Reopen.** On `/cycles/7`, in the region `Reopen cycle`, click the button `Reopen December`. An alert dialog asks `Reopen December 2026?` with buttons `Keep it` and `Yes, reopen`. Click `Yes, reopen`. The text reads `Cycle #18 · live estimate · recalculates as bills and absences change`, the Splits tag reads `Live estimate`, and the button `Finalize December` is back. Proven 2026-12-28.
 - **Reopen clears payments.** After reopening, `$V sql "select count(*) from payments where cycle_id = 7"` returns `0` and `$V sql "select status from bill_cycles where id = 7"` returns `open`. Proven 2026-12-28.
 - **Keep it.** In the reopen dialog, click `Keep it`. The dialog closes and the cycle stays finalized. (unproven)
 - **Not yet.** Beside `Finalize December` there is a link `Not yet` whose `href` is `/cycles`. Proven 2026-12-28 by reading the `href`.
 - **Start the next cycle.** With December finalized, on `/cycles` the form under `Start January 2027` shows the next month and year. Click `Start cycle`. A new open cycle appears, and Internet's fixed `$70.00` bill is added automatically. (unproven)
-- **Proof.** Run `$V shot /cycles/7 -o "$D/cycle-finalized.png"` and `$V shot /cycles -o "$D/cycles-list.png"` after finalizing, plus the `payments` query above. Overview (`$V shot / -o "$D/overview.png"`) then shows the December dues under `Needs attention`.
+- **Proof.** Run `$V shot /cycles/7 -o "$D/cycle-finalized.png"` and `$V shot /cycles -o "$D/cycles-list.png"` after finalizing, plus the `payments` query above.
 
 ## Gotchas
 

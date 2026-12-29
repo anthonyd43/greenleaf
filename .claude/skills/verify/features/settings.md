@@ -15,7 +15,6 @@ Settings holds who is in the household (the email list is also who may sign in),
 
 - Choose `Settings` in the primary navigation.
 - Choose `Account and sign out` (your name and email) at the bottom of the sidebar.
-- On Overview (`/`), choose `Add` beside `Leo has no Venmo username` under `Needs attention`.
 - On a finalized cycle (`/cycles/<id>`), choose `Add in Settings` beside a housemate with no Venmo username.
 - Within Settings, use the section links `Housemates`, `Utilities` and `Account`.
 
