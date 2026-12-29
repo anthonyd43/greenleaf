@@ -42,3 +42,15 @@ export function frozenCycleMembers<H extends { id: number }>(everyone: H[], rows
 export function isRetiredUtility(utility: { ownerId: number | null }, activeIds: ReadonlySet<number>): boolean {
   return utility.ownerId != null && !activeIds.has(utility.ownerId)
 }
+
+/**
+ * A reopened cycle is split again between today's housemates. If they are not the people it was
+ * finalized for, reopening would move its shares onto different people, so it stays closed.
+ * A cycle with no stored rows has nothing frozen to lose.
+ */
+export function householdChangedSince(frozenMemberIds: number[], activeIds: number[]): boolean {
+  if (frozenMemberIds.length === 0) return false
+  const frozen = new Set(frozenMemberIds)
+  const active = new Set(activeIds)
+  return frozen.size !== active.size || [...frozen].some(id => !active.has(id))
+}

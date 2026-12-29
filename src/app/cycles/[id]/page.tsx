@@ -1,18 +1,19 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Lock, TriangleAlert } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 import { reopenCycle } from '@/lib/actions/cycle'
 import { summarizePayments } from '@/lib/collection'
 import { cycleName, cycleShortName } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import { formatCents } from '@/lib/money'
-import { getCycleBreakdown } from '@/lib/queries'
+import { householdChangedSince } from '@/lib/household'
+import { getCycleBreakdown, listHousemates } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 import { venmoRequestLink } from '@/lib/venmo'
 import { getViewer } from '@/lib/viewer'
 import { ConfirmButton } from '@/components/confirm-button'
-import { billsMissingUsage } from '@/components/cycles/facts'
+import { billsMissingUsage, joinNames } from '@/components/cycles/facts'
 import { FinalizeChecklist } from '@/components/cycles/finalize-checklist'
 import { SettleRow } from '@/components/cycles/settle-row'
 import { Splits } from '@/components/cycles/splits'
@@ -25,9 +26,10 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const { id } = await params
   const cycleId = Number(id)
   if (!Number.isFinite(cycleId)) notFound()
-  const [data, viewer] = await Promise.all([getCycleBreakdown(cycleId), getViewer()])
+  const [data, viewer, current] = await Promise.all([getCycleBreakdown(cycleId), getViewer(), listHousemates()])
   if (!data) notFound()
   const { cycle, billRows, housemates, dues, payments, estimated } = data
+  const householdChanged = data.frozen && householdChangedSince(housemates.map(h => h.id), current.map(h => h.id))
   const meId = viewer?.housemate?.id
   const isOpen = cycle.status === 'open'
   const confirmed = billRows.filter(r => r.bill.status === 'confirmed').length
@@ -130,24 +132,37 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
           className="well flex items-center gap-3 px-5 py-3.5 max-rail:flex-wrap max-rail:items-start max-rail:p-4"
           aria-label="Reopen cycle"
         >
-          <TriangleAlert className="ic text-status-danger" />
-          <p className="t-sm c-2 min-w-0 flex-1">
-            Reopening clears paid and requested marks and recalculates every split.
-            {billsMissingUsage(billRows).length > 0 &&
-              ' Some bills have no usage period and will need one before it can be finalized again.'}
-          </p>
-          <div className="flex justify-end max-rail:w-full">
-            <ConfirmButton
-              action={reopenCycle}
-              fields={{ cycleId: cycle.id }}
-              message={`Reopen ${cycleName(cycle.label)}?`}
-              confirmLabel="Yes, reopen"
-              cancelLabel="Keep it"
-              triggerClassName="btn danger sm max-rail:w-full"
-            >
-              Reopen {cycleShortName(cycle.label)}
-            </ConfirmButton>
-          </div>
+          {householdChanged ? (
+            <>
+              <Lock className="ic c-3" />
+              <p className="t-sm c-2 min-w-0 flex-1">
+                {cycleName(cycle.label)} was split between {joinNames(housemates.map(h => h.name.split(' ')[0]))}. The
+                household has changed since, so it can’t be reopened: its shares would be recalculated for today’s
+                housemates.
+              </p>
+            </>
+          ) : (
+            <>
+              <TriangleAlert className="ic text-status-danger" />
+              <p className="t-sm c-2 min-w-0 flex-1">
+                Reopening clears paid and requested marks and recalculates every split.
+                {billsMissingUsage(billRows).length > 0 &&
+                  ' Some bills have no usage period and will need one before it can be finalized again.'}
+              </p>
+              <div className="flex justify-end max-rail:w-full">
+                <ConfirmButton
+                  action={reopenCycle}
+                  fields={{ cycleId: cycle.id }}
+                  message={`Reopen ${cycleName(cycle.label)}?`}
+                  confirmLabel="Yes, reopen"
+                  cancelLabel="Keep it"
+                  triggerClassName="btn danger sm max-rail:w-full"
+                >
+                  Reopen {cycleShortName(cycle.label)}
+                </ConfirmButton>
+              </div>
+            </>
+          )}
         </section>
       )}
     </div>

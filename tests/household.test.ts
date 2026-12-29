@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frozenCycleMembers, isRetiredUtility, removalBlock, resolveInvite } from '@/lib/household'
+import { frozenCycleMembers, householdChangedSince, isRetiredUtility, removalBlock, resolveInvite } from '@/lib/household'
 
 const everyone = [
   { id: 1, email: 'maya@example.com', isActive: true },
@@ -63,5 +63,27 @@ describe('isRetiredUtility', () => {
   it('keeps shared utilities and those of current housemates', () => {
     expect(isRetiredUtility({ ownerId: null }, active)).toBe(false)
     expect(isRetiredUtility({ ownerId: 1 }, active)).toBe(false)
+  })
+})
+
+describe('householdChangedSince', () => {
+  it('is unchanged when the cycle was finalized for exactly today\'s housemates', () => {
+    expect(householdChangedSince([1, 2, 3], [3, 2, 1])).toBe(false)
+  })
+
+  it('has changed once someone the cycle was split with is removed', () => {
+    expect(householdChangedSince([1, 2, 3], [1, 2])).toBe(true)
+  })
+
+  it('has changed once someone new has joined', () => {
+    expect(householdChangedSince([1, 2], [1, 2, 3])).toBe(true)
+  })
+
+  it('has changed when one person replaced another', () => {
+    expect(householdChangedSince([1, 2], [1, 3])).toBe(true)
+  })
+
+  it('leaves a cycle with nothing stored free to reopen', () => {
+    expect(householdChangedSince([], [1, 2])).toBe(false)
   })
 })
