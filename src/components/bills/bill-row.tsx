@@ -11,68 +11,68 @@ import type { listBills } from '@/lib/queries'
 
 type BillRowData = Awaited<ReturnType<typeof listBills>>[number]
 
-function describe({ bill, utility }: BillRowData, ownerName: string | undefined): string {
-  const draft = bill.status === 'draft' ? 'Draft' : null
-  if (isPersonalUtility(utility)) {
-    return [draft, ownerName && `Billed to ${ownerName}`, 'not in the total'].filter(Boolean).join(' · ')
-  }
-  const even = (bill.splitOverride ?? utility.splitMethod) === 'even'
-  const period = bill.usageStart ? formatRange(bill.usageStart, bill.usageEnd) : bill.usagePeriodText
-  return [
-    draft,
-    even ? 'Split evenly' : (period ?? 'No usage period'),
-    bill.paymentDate && `paid ${formatDay(bill.paymentDate)}`,
+function describe({ bill, utility }: BillRowData, ownerName: string | undefined) {
+  const usage = bill.usageStart ? formatRange(bill.usageStart, bill.usageEnd) : (bill.usagePeriodText ?? '—')
+  const paid = bill.paymentDate ? formatDay(bill.paymentDate) : '—'
+  const personal = isPersonalUtility(utility)
+  const split = personal
+    ? `Billed to ${ownerName ?? 'its owner'}`
+    : (bill.splitOverride ?? utility.splitMethod) === 'even'
+      ? 'Split evenly'
+      : 'By days home'
+  // The one line a narrow list has room for.
+  const summary = [
+    personal ? split : split === 'Split evenly' ? split : usage === '—' ? 'No usage period' : usage,
+    bill.paymentDate && `paid ${paid}`,
+    personal && 'not in the total',
   ].filter(Boolean).join(' · ')
+  return { usage, paid, split, summary }
 }
 
 export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: string }) {
   const { bill, utility } = row
   const amount = formatCents(bill.amountCents)
+  const draft = bill.status === 'draft'
+  const { usage, paid, split, summary } = describe(row, ownerName)
 
   return (
-    <div className="row hover min-h-16">
-      <Link
-        href={`/bills/${bill.id}`}
-        className="flex min-w-0 flex-1 items-center gap-3 max-desk:grid max-desk:grid-cols-[auto_minmax(0,1fr)_auto] max-desk:gap-y-0.5"
-      >
-        <span className="max-desk:row-span-2">
-          <IconSquare name={utility.name} />
-        </span>
-        <span className="grow max-desk:contents">
-          <span className="title block max-desk:col-start-2 max-desk:row-start-1 max-desk:self-end">{utility.name}</span>
-          <span className="meta block max-desk:col-span-2 max-desk:col-start-2 max-desk:row-start-2 max-desk:self-start">
-            {describe(row, ownerName)}
+    <div className="row hover">
+      <Link href={`/bills/${bill.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <IconSquare name={utility.name} />
+        <span className="grow">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="title">{utility.name}</span>
+            {draft && <Badge variant="draft">Draft</Badge>}
           </span>
+          <span className="meta block @[660px]:hidden">{summary}</span>
         </span>
-        {bill.status === 'draft' ? (
-          <Badge variant="draft" className="only-d">Draft</Badge>
-        ) : (
-          isPersonalUtility(utility) && <Badge variant="personal" className="only-d">Personal</Badge>
-        )}
-        <span className="money max-desk:col-start-3 max-desk:row-start-1 max-desk:self-end">{amount}</span>
+        <span className="c-2 num hidden w-[104px] truncate @[660px]:block">{usage}</span>
+        <span className="c-2 num hidden w-14 @[660px]:block">{paid}</span>
+        <span className="c-2 hidden w-[104px] truncate @[660px]:block">{split}</span>
+        <span className="money w-[84px] text-right max-desk:w-auto">{amount}</span>
       </Link>
-      <span className="-mr-2 flex items-center gap-1 max-desk:-mr-3 max-desk:gap-0">
-        {bill.status === 'draft' && (
+      <span className={`flex min-w-[60px] flex-none items-center justify-end gap-1 max-desk:-mr-2 max-desk:gap-0 ${draft ? '' : 'quiet'}`}>
+        {draft && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
-            <button className="btn glassy sm max-desk:size-10 max-desk:p-0" aria-label={`Confirm ${utility.name}`}>
+            <button className="btn sm max-desk:size-10 max-desk:p-0" aria-label={`Confirm ${utility.name}`}>
               <Check className="ic s14" />
               <span className="max-desk:hidden">Confirm</span>
             </button>
           </form>
         )}
-        <Link href={`/bills/${bill.id}`} className="icon-btn max-desk:size-10" aria-label={`Edit ${utility.name}`}>
-          <Pencil className="ic s16" />
+        <Link href={`/bills/${bill.id}`} className="icon-btn max-desk:h-10 max-desk:w-9" aria-label={`Edit ${utility.name}`}>
+          <Pencil className="ic s14" />
         </Link>
         <ConfirmButton
           action={deleteBill}
           fields={{ id: bill.id }}
           message={<>Delete {utility.name} · <span className="num">{amount}</span>?</>}
           confirmLabel="Delete"
-          triggerClassName="icon-btn danger max-desk:size-10"
+          triggerClassName="icon-btn danger max-desk:h-10 max-desk:w-9"
           triggerLabel={`Delete ${utility.name}`}
         >
-          <Trash2 className="ic s16" />
+          <Trash2 className="ic s14" />
         </ConfirmButton>
       </span>
     </div>

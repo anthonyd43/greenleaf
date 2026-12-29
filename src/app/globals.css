@@ -248,6 +248,10 @@
   .row:has([data-confirming]) { position: relative; background: var(--warn-bg); }
   .row:has([data-confirming]) *:not([data-confirming], [data-confirming] *, :has([data-confirming])) { visibility: hidden; }
   .row [data-confirming] { position: absolute; inset: 0; flex-wrap: nowrap; padding: 0 20px; }
+  @media (hover: hover) {
+    .row .quiet { opacity: 0; }
+    .row:hover .quiet, .row:focus-within .quiet, .row .quiet:has([data-confirming]) { opacity: 1; }
+  }
   .th { display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 20px; border-top: 1px solid var(--line); color: var(--tx3); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
   .grp { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 6px 20px; border-top: 1px solid var(--line); background: var(--s2); color: var(--tx2); font-size: 12px; line-height: 16px; font-weight: 500; }
   .table { width: 100%; border-collapse: collapse; }
