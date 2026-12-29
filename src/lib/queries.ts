@@ -171,3 +171,14 @@ export async function getUtilityTrends(limit = 12) {
     limit,
   )
 }
+
+/** What the sidebar shows on every page: the open cycle, its bill count, and how many cycles still need settling. */
+export async function getShellSummary() {
+  const cycles = await listCycles()
+  const open = cycles.find(c => c.status === 'open') ?? null
+  return {
+    open,
+    billCount: open ? (await listBills(open.id)).length : 0,
+    toSettle: cycles.filter(c => c.status === 'finalized' || c.status === 'requested').length,
+  }
+}

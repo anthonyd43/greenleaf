@@ -27,7 +27,10 @@ export function SplitPanel({
   const { bill, utility } = row
   const panel = (body: React.ReactNode) => (
     <Card role="region" aria-label="How this bill splits">
-      <CardHeader title="How this bill splits" />
+      <CardHeader
+        title="How this bill splits"
+        aside={<span className="t-cap c-3">{cycle.status === 'open' ? 'Live estimate' : estimated ? 'Estimate' : 'Frozen'}</span>}
+      />
       <div className="flex flex-col gap-3.5">{body}</div>
     </Card>
   )
@@ -35,12 +38,12 @@ export function SplitPanel({
   if (bill.status === 'draft') {
     return panel(
       <>
-        <p className="t-sm c-2">This bill is a draft, so it is not split or counted yet.</p>
+        <p className="c-2">This bill is a draft, so it is not split or counted yet.</p>
         {cycle.status === 'open' && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
-            <SubmitButton className="btn glassy full" pendingLabel="Confirming…">
-              <Check className="ic s16" />
+            <SubmitButton className="btn full" pendingLabel="Confirming…">
+              <Check className="ic s14" />
               Confirm bill
             </SubmitButton>
           </form>
@@ -65,16 +68,17 @@ export function SplitPanel({
   return panel(
     <>
       {charges.length > 0 && (
-        <div className="well t-sm num rounded-(--radius-md) px-3.5 py-2.5">
-          <div className="c-2">Charging comes out first:</div>
-          <div>
+        <div className="well num px-3.5 py-3">
+          <div className="t-cap c-3">Charging comes out first</div>
+          <div className="c-2">
             {formatCents(bill.amountCents)}
-            {charges.map(r => ` − ${formatCents(r.bill.amountCents)}`)} = {formatCents(shared)} shared
+            {charges.map(r => ` − ${formatCents(r.bill.amountCents)}`)} ={' '}
+            <span className="text-tx font-semibold">{formatCents(shared)} shared</span>
           </div>
         </div>
       )}
       {missingPeriod && (
-        <p className="t-sm text-status-unpaid">
+        <p className="c-warn">
           No usage period, so this is split evenly for now. Set one before finalizing.
         </p>
       )}
@@ -86,20 +90,27 @@ export function SplitPanel({
         const days =
           s.daysPresent == null
             ? personal ? 'Owes all of it' : 'Equal share'
-            : periodDays == null ? `${s.daysPresent} days home` : `${s.daysPresent} of ${periodDays} days`
+            : periodDays == null ? `${s.daysPresent} days home` : `${s.daysPresent} of ${periodDays} days home`
         return (
           <div key={s.housemateId} className="hstack">
-            <Avatar name={mate.name} me={me} />
-            <div className="min-w-0 flex-1">
-              <div className="t-strong truncate">{mate.name.split(' ')[0]}{me && ' (you)'}</div>
-              <div className="t-cap c-2 num">{days}</div>
+            <Avatar name={mate.name} me={me} size={28} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="between">
+                <span className="truncate font-medium">{mate.name.split(' ')[0]}{me && ' (you)'}</span>
+                <span className="money">{formatCents(s.amountCents)}</span>
+              </div>
+              {s.daysPresent != null && periodDays != null && (
+                <span className={me ? 'bar' : 'bar mu'} aria-hidden="true">
+                  <i style={{ width: `${Math.min(100, (s.daysPresent / periodDays) * 100)}%` }} />
+                </span>
+              )}
+              <span className="t-cap c-3 num">{days}</span>
             </div>
-            <span className="money">{formatCents(s.amountCents)}</span>
           </div>
         )
       })}
 
-      <div className="between border-t border-border-subtle pt-3.5">
+      <div className="between border-t border-line pt-3.5">
         <span className="t-strong">{personal ? 'Personal, not in the total' : 'Shared'}</span>
         <span className="money">{formatCents(shared)}</span>
       </div>

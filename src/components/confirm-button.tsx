@@ -81,7 +81,7 @@ function Answers({
   const { pending } = useFormStatus()
   return (
     <span className="flex gap-2">
-      <button type="button" autoFocus className="btn glassy sm" disabled={pending} onClick={onCancel}>
+      <button type="button" autoFocus className="btn sm" disabled={pending} onClick={onCancel}>
         {cancelLabel}
       </button>
       <button type="submit" className="btn danger sm" disabled={pending} aria-busy={pending}>

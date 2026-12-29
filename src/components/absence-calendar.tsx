@@ -42,12 +42,7 @@ function spokenDay(iso: string): string {
 }
 
 function dayClass(away: boolean, pending: boolean, today: boolean): string {
-  const fill = pending
-    ? `border-transparent bg-glass-accent font-semibold shadow-[inset_0_0_0_2px_var(--accent)]`
-    : away
-      ? 'border-transparent bg-(--accent) font-semibold text-ink-on-accent'
-      : `bg-glass-surface hover:bg-glass-raised ${today ? 'border-(--border-highlight)' : 'border-border-subtle'}`
-  return `flex h-14 flex-col items-center justify-center rounded-(--radius-md) border text-[15px] font-medium tabular-nums max-rail:h-[46px] ${fill}`
+  return ['day', away && 'away', pending && 'pending', today && 'today'].filter(Boolean).join(' ')
 }
 
 function MonthGrid({
@@ -99,12 +94,12 @@ function MonthGrid({
   return (
     <>
       <div
-        className="grid grid-cols-7 gap-1.5 max-rail:gap-1"
+        className="grid grid-cols-7 gap-2.5 max-desk:gap-1.5"
         role="group"
         aria-label={`${firstName}'s days away, ${formatMonth(month)}`}
       >
         {WEEKDAYS.map(w => (
-          <span key={w} className="t-over pb-1 text-center normal-case">
+          <span key={w} className="t-cap c-3 text-center">
             {w}
           </span>
         ))}
@@ -125,7 +120,7 @@ function MonthGrid({
               className={dayClass(away, pending, isToday)}
             >
               {Number(iso.slice(-2))}
-              {isToday && <span className="text-[11px] leading-3 font-medium opacity-80">today</span>}
+              {(away || isToday) && <small>{away ? 'away' : 'today'}</small>}
             </button>
           )
         })}
@@ -133,7 +128,7 @@ function MonthGrid({
 
       {children}
 
-      <form action={saveAbsenceMonth} className="mt-5 flex flex-col gap-4 border-t border-border-subtle pt-4">
+      <form action={saveAbsenceMonth} className="-mx-5 -mb-5 mt-4 flex flex-col gap-3 border-t border-line px-5 py-3 max-desk:-mx-4 max-desk:-mb-4 max-desk:px-4">
         <input type="hidden" name="housemateId" value={housemateId} />
         <input type="hidden" name="month" value={month} />
         <input type="hidden" name="days" value={JSON.stringify([...selected].sort())} />
@@ -151,18 +146,16 @@ function MonthGrid({
           </label>
         )}
 
-        <div className="flex items-center justify-between gap-4 max-rail:flex-col max-rail:items-stretch">
-          <p className="t-sm c-2 max-rail:text-xs">
+        <div className="flex items-center justify-between gap-4 max-desk:flex-col max-desk:items-stretch">
+          <p className="c-2">
             {firstName} · {selected.size} {selected.size === 1 ? 'day' : 'days'} away in {monthName}
             {dirty && ` · ${changes} unsaved ${changes === 1 ? 'change' : 'changes'}`}
           </p>
-          <div className="hstack">
-            {dirty && (
-              <button type="button" onClick={reset} className="btn glassy max-rail:flex-1">
-                Reset
-              </button>
-            )}
-            <SubmitButton className="btn primary max-rail:flex-1" pendingLabel="Saving…" disabled={!dirty}>
+          <div className="hstack gap-2">
+            <button type="button" onClick={reset} disabled={!dirty} className="btn max-desk:flex-1">
+              Reset
+            </button>
+            <SubmitButton className="btn primary max-desk:flex-1" pendingLabel="Saving…" disabled={!dirty}>
               Save
             </SubmitButton>
           </div>
@@ -189,23 +182,34 @@ function RangeForm({
   const panelId = useId()
 
   return (
-    <div className="mt-3">
-      <button
-        type="button"
-        className="btn ghost -ml-2"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={onToggle}
-      >
-        <CalendarDays className="ic s16" />
-        Add a date range instead
-      </button>
+    <div className="mt-4">
+      <div className="t-cap c-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="flex items-center gap-1.5">
+          <span className="dot me opacity-50" aria-hidden="true" />
+          Away
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="dot border border-tx2 bg-transparent" aria-hidden="true" />
+          Today
+        </span>
+        <span className="c-3">Tap days to mark them away</span>
+        <button
+          type="button"
+          className="btn ghost sm ml-auto"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+        >
+          <CalendarDays className="ic s14" />
+          Add a date range instead
+        </button>
+      </div>
       {open && (
         <form
           id={panelId}
           action={createAbsence}
           onReset={() => setStart('')}
-          className="well mt-1 grid grid-cols-[1fr_1fr_1.4fr] gap-3 p-4 max-rail:grid-cols-2 max-rail:p-3.5"
+          className="well mt-3 grid grid-cols-[1fr_1fr_1.4fr] gap-3 p-4 max-desk:grid-cols-2 max-desk:p-3.5"
         >
           <input type="hidden" name="housemateId" value={housemateId} />
           <label className="field">
@@ -216,13 +220,13 @@ function RangeForm({
             <span className="label">End date</span>
             <input name="endDate" type="date" className="input num w-full" min={start} required />
           </label>
-          <label className="field max-rail:col-span-2">
+          <label className="field max-desk:col-span-2">
             <span className="label">Note</span>
             <input name="note" placeholder="e.g. work trip" className="input w-full" />
           </label>
           <div className="col-span-full flex items-center justify-between gap-3">
             <p className="help">{blocked ? 'Save or reset the tapped days first.' : `Adds one trip for ${firstName}.`}</p>
-            <SubmitButton className="btn glassy sm" pendingLabel="Adding…" disabled={blocked}>
+            <SubmitButton className="btn sm" pendingLabel="Adding…" disabled={blocked}>
               Add trip
             </SubmitButton>
           </div>
@@ -264,15 +268,13 @@ export function AbsenceCalendar({
     <div className="cols">
       <div className="col">
         <Card role="group" aria-label="Calendar">
-          <div className="card-h">
-            <h2 className="t-card">Calendar</h2>
-          </div>
+          <h2 className="sr-only">Calendar</h2>
           {housemateId == null ? (
-            <p className="t-sm c-2">Add a housemate first.</p>
+            <p className="c-2">Add a housemate first.</p>
           ) : (
             <>
-              <div className="between mb-5 max-rail:flex-col max-rail:items-stretch">
-                <div className="chips max-rail:gap-1.5" role="group" aria-label="Housemate">
+              <div className="between mb-4 flex-wrap">
+                <div className="seg" role="group" aria-label="Housemate">
                   {housemates.map(h => {
                     const on = h.id === housemateId
                     return (
@@ -282,40 +284,38 @@ export function AbsenceCalendar({
                         aria-pressed={on}
                         disabled={dirty}
                         onClick={() => setHousemateId(h.id)}
-                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-rail:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
+                        className={on ? 'on !pl-1' : '!pl-1 disabled:opacity-50'}
                       >
-                        <Avatar
-                          name={h.name}
-                          me={h.id === viewerId}
-                          size={24}
-                          className={on ? 'border-transparent bg-ink-on-accent text-(--accent)' : undefined}
-                        />
+                        <Avatar name={h.name} me={h.id === viewerId} size={20} />
                         {h.name.split(' ')[0]}
                       </button>
                     )
                   })}
                 </div>
-                <div className="flex items-center gap-1 max-rail:justify-between">
+                <div className="flex items-center gap-1 max-desk:w-full max-desk:justify-between">
                   <button
                     type="button"
-                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    className="icon-btn disabled:opacity-40 max-desk:size-10"
                     disabled={dirty}
                     onClick={() => setPickedMonth(addMonths(month, -1))}
                     aria-label="Previous month"
                   >
                     <ChevronLeft className="ic" />
                   </button>
-                  <span className="t-strong min-w-[116px] text-center whitespace-nowrap" aria-live="polite">
+                  <span className="min-w-[120px] text-center font-medium whitespace-nowrap" aria-live="polite">
                     {formatMonth(month)}
                   </span>
                   <button
                     type="button"
-                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    className="icon-btn disabled:opacity-40 max-desk:size-10"
                     disabled={dirty}
                     onClick={() => setPickedMonth(addMonths(month, 1))}
                     aria-label="Next month"
                   >
                     <ChevronRight className="ic" />
+                  </button>
+                  <button type="button" className="btn sm ml-1" disabled={dirty} onClick={() => setPickedMonth(null)}>
+                    Today
                   </button>
                 </div>
               </div>
@@ -346,7 +346,7 @@ export function AbsenceCalendar({
         </Card>
       </div>
 
-      <div className="side rail:w-[360px]">
+      <div className="side">
         <DaysHome
           month={month}
           isCycleMonth={month === cycleMonth}

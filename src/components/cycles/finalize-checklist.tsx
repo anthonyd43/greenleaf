@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { CircleAlert, CircleCheck, Info } from 'lucide-react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
+import { Card } from '@/components/ui/card'
 import { finalizeCycle } from '@/lib/actions/cycle'
 import { cycleShortName, labelToMonth } from '@/lib/cycle-month'
 import { listAbsences } from '@/lib/queries'
@@ -9,8 +10,18 @@ import { SubmitButton } from '@/components/ui/submit-button'
 
 type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>
 
-const OK = <CircleCheck className="ic mt-px text-status-paid" />
-const WARN = <CircleAlert className="ic mt-px text-status-unpaid" />
+function Check({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
+  const Icon = ok ? CircleCheck : CircleAlert
+  return (
+    <li className="flex items-start gap-2.5">
+      <Icon className={ok ? 'ic c-accent mt-0.5' : 'ic c-warn mt-0.5'} aria-hidden="true" />
+      <div className="min-w-0">
+        <div className="font-medium">{title}</div>
+        <div className="t-cap c-2">{children}</div>
+      </div>
+    </li>
+  )
+}
 
 export async function FinalizeChecklist({ data }: { data: Breakdown }) {
   const { cycle, billRows, housemates } = data
@@ -25,53 +36,51 @@ export async function FinalizeChecklist({ data }: { data: Breakdown }) {
     return days ? [`${h.name.split(' ')[0]} ${days} ${days === 1 ? 'day' : 'days'}`] : []
   })
 
+  const checks = [confirmed > 0, missing.length === 0]
+  const passed = checks.filter(Boolean).length + (away ? 1 : 0)
+  const count = checks.length + (away ? 1 : 0)
+
   return (
-    <section className="glass accent card" aria-labelledby="ready">
-      <h2 className="t-section mb-3.5" id="ready">Ready to finalize?</h2>
-      <ul className="flex flex-col gap-2.5">
-        <li className="flex items-start gap-2.5">
-          {confirmed > 0 ? OK : WARN}
-          <span>
-            {confirmed === 0 ? 'No confirmed bills yet' : `${confirmed} ${confirmed === 1 ? 'bill' : 'bills'} confirmed`}
-            {drafts > 0 && ` · ${drafts} ${drafts === 1 ? 'draft is' : 'drafts are'} left out`}
-          </span>
-        </li>
+    <Card variant="accent" role="region" aria-labelledby="ready" className="flex flex-col gap-3.5">
+      <div className="between">
+        <h2 className="t-card" id="ready">{missing.length === 0 && confirmed > 0 ? 'Ready to finalize?' : 'Not ready to finalize'}</h2>
+        <span className="t-cap c-accent num font-medium">{passed} of {count}</span>
+      </div>
+      <ul className="flex flex-col gap-3">
+        <Check
+          ok={confirmed > 0}
+          title={confirmed === 0 ? 'No confirmed bills yet' : `${confirmed} ${confirmed === 1 ? 'bill' : 'bills'} confirmed`}
+        >
+          {drafts > 0 ? `${drafts} ${drafts === 1 ? 'draft is' : 'drafts are'} left out` : 'No drafts left out'}
+        </Check>
         {missing.map(({ bill, utility }) => (
-          <li key={bill.id} className="flex items-start gap-2.5">
-            {WARN}
-            <span>
-              {utility.name} has no usage period, which blocks finalizing.{' '}
-              <Link href={`/bills/${bill.id}`} className="link text-sm underline max-rail:-my-2.5 max-rail:py-2.5">
-                Add it to the {utility.name} bill
-              </Link>
-            </span>
-          </li>
+          <Check key={bill.id} ok={false} title={`${utility.name} has no usage period`}>
+            This blocks finalizing.{' '}
+            <Link href={`/bills/${bill.id}`} className="link underline max-desk:-my-2.5 max-desk:py-2.5">
+              Add it to the {utility.name} bill
+            </Link>
+          </Check>
         ))}
         {missing.length === 0 && (
-          <li className="flex items-start gap-2.5">{OK}<span>Every usage bill has a usage period</span></li>
+          <Check ok title="Usage periods set">Every usage bill has a usage period</Check>
         )}
         {away && (
-          <li className="flex items-start gap-2.5">
-            {awayList.length > 0 ? OK : <Info className="ic mt-px c-2" />}
-            <span>
-              {awayList.length > 0 ? `Absences logged: ${awayList.join(', ')}` : `No absences logged for ${short}`}
-              {' · '}
-              <Link href="/absences" className="link text-sm max-rail:-my-2.5 max-rail:py-2.5">Absences</Link>
-            </span>
-          </li>
+          <Check ok title={awayList.length > 0 ? 'Absences logged' : `No absences logged for ${short}`}>
+            {awayList.length > 0 && `${awayList.join(', ')} · `}
+            <Link href="/absences" className="link max-desk:-my-2.5 max-desk:py-2.5">Absences</Link>
+          </Check>
         )}
       </ul>
-      <p className="t-sm c-2 my-4 flex items-start gap-2.5 border-t border-border-accent pt-4">
-        <Info className="ic" />
+      <p className="t-cap c-2 border-t border-line pt-3.5">
         Finalizing freezes these amounts and creates each housemate’s dues. You can still reopen later.
       </p>
-      <form action={finalizeCycle} className="hstack">
+      <form action={finalizeCycle} className="flex flex-col gap-2">
         <input type="hidden" name="cycleId" value={cycle.id} />
-        <SubmitButton className="btn primary" pendingLabel="Finalizing…" disabled={missing.length > 0}>
+        <SubmitButton className="btn primary lg full" pendingLabel="Finalizing…" disabled={missing.length > 0}>
           Finalize {short}
         </SubmitButton>
-        <Link href="/cycles" className="btn ghost">Not yet</Link>
+        <Link href="/cycles" className="btn ghost full">Not yet</Link>
       </form>
-    </section>
+    </Card>
   )
 }

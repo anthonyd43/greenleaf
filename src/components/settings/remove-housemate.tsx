@@ -12,10 +12,10 @@ export function RemoveHousemate({ id, first, openCycleName }: { id: number; firs
           : `Remove ${first}? They can no longer sign in. Finalized cycles keep ${first}'s shares and payments.`
       }
       confirmLabel="Remove"
-      triggerClassName="btn ghost sm"
+      triggerClassName="btn danger sm"
       triggerLabel={`Remove ${first} from the household`}
     >
-      Remove
+      Remove from household
     </ConfirmButton>
   )
 }

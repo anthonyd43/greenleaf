@@ -56,7 +56,7 @@ export function UtilityFields({
         <label className="field">
           <span className="label">Fixed amount</span>
           <span className="input">
-            <span className="c-2">$</span>
+            <span className="c-3">$</span>
             <input
               name="fixedAmount"
               defaultValue={fixedAmountCents != null ? (fixedAmountCents / 100).toFixed(2) : ''}

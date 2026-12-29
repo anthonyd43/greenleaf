@@ -40,18 +40,16 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
     return formatCents(s.amountCents)
   }
 
-  const personalBadge = <Badge variant="personal">Personal</Badge>
-
   return (
-    <section className="stack" aria-label="Splits">
+    <section id="splits" className="stack scroll-mt-6" aria-label="Splits">
       <div className="between only-m px-1 pt-1">
         <h2 className="t-card">Splits</h2>
-        <span className="t-cap c-2">{note}</span>
+        <span className="t-cap c-3">{note}</span>
       </div>
-      <div className="glass card flush only-d">
+      <div className="card flush only-d">
         <div className="card-h">
           <h2 className="t-card">Splits</h2>
-          <span className="t-cap c-2">{note}</span>
+          <span className="t-cap c-3">{note}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="table">
@@ -60,9 +58,9 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
                 <th scope="col">Bill</th>
                 <th scope="col" className="r">Amount</th>
                 {people.map(h => (
-                  <th key={h.id} scope="col" className="r w-[118px]">
+                  <th key={h.id} scope="col" className="r whitespace-nowrap">
                     {h.label}
-                    {h.days && <span className="c-2 t-cap mt-0.5 block normal-case tracking-normal">{h.days.short}</span>}
+                    {h.days && <span className="c-3 block normal-case tracking-normal">{h.days.short}</span>}
                   </th>
                 ))}
               </tr>
@@ -71,20 +69,21 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
               {confirmed.map(row => (
                 <tr key={row.bill.id}>
                   <td>
-                    <div className="hstack">
-                      <IconSquare name={row.utility.name} />
-                      <span className="t-strong">{row.utility.name}</span>
-                      {isPersonalUtility(row.utility) && personalBadge}
+                    <div className="hstack gap-2.5">
+                      <IconSquare name={row.utility.name} small />
+                      <div>
+                        <div className="font-medium">{row.utility.name}</div>
+                        {isPersonalUtility(row.utility) && <Badge variant="personal">Personal</Badge>}
+                        {insideBill.has(row.bill.id) && (
+                          <div className="t-cap c-3">
+                            shared {formatCents(row.bill.amountCents - (insideBill.get(row.bill.id) ?? 0))} after charging
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="r">
                     <span className="money">{formatCents(row.bill.amountCents)}</span>
-                    {insideBill.has(row.bill.id) && (
-                      <div className="t-cap c-3">
-                        shared {formatCents(row.bill.amountCents - (insideBill.get(row.bill.id) ?? 0))} after{' '}
-                        charging
-                      </div>
-                    )}
                   </td>
                   {people.map(h => {
                     const amount = cell(row, h.id)
@@ -103,7 +102,7 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
                 <td>Total</td>
                 <td className="r">{formatCents(total)}</td>
                 {people.map(h => (
-                  <td key={h.id} className={h.id === meId ? 'r c-accent font-bold' : 'r'}>{formatCents(due(h.id))}</td>
+                  <td key={h.id} className={h.id === meId ? 'r c-accent' : 'r'}>{formatCents(due(h.id))}</td>
                 ))}
               </tr>
             </tbody>
@@ -112,7 +111,7 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
       </div>
       <div className="stack only-m">
         {people.map(h => (
-          <details key={h.id} className="glass group" open={h.id === meId}>
+          <details key={h.id} className="card flush group" open={h.id === meId}>
             <summary className="hstack cursor-pointer list-none rounded-[inherit] p-4 [&::-webkit-details-marker]:hidden">
               <Avatar name={h.name} me={h.id === meId} />
               <div className="min-w-0 flex-1">
@@ -120,9 +119,9 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
                 {h.days && <div className="t-cap c-2">{h.days.long}</div>}
               </div>
               <span className="money lg">{formatCents(due(h.id))}</span>
-              <ChevronDown className="ic s16 c-3 group-open:rotate-180" />
+              <ChevronDown className="ic s14 c-3 group-open:rotate-180" />
             </summary>
-            <div className="border-t border-border-subtle px-4 pb-3 pt-1">
+            <div className="border-t border-line px-4 pb-3 pt-1">
               {confirmed.map(row => {
                 const amount = cell(row, h.id)
                 if (!amount) return null
@@ -142,7 +141,7 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
           </details>
         ))}
       </div>
-      <p className="t-cap c-2 px-1">{explain(data)}</p>
+      <p className="t-cap c-3 px-1">{explain(data)}</p>
     </section>
   )
 }

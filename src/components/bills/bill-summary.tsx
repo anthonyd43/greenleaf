@@ -21,10 +21,11 @@ export function BillSummary({ row: { bill, utility } }: { row: NonNullable<Await
 
   return (
     <Card role="region" aria-label="Bill details, read only">
+      <h2 className="t-card mb-3.5">Bill details</h2>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
         {fields.map(f => (
           <div key={f.label} className="field last:col-span-2">
-            <dt className="t-cap c-2">{f.label}</dt>
+            <dt className="t-cap c-3">{f.label}</dt>
             <dd className="num break-words">{f.value}</dd>
           </div>
         ))}

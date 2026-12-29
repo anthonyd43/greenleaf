@@ -21,27 +21,23 @@ export function DaysHome({
   return (
     <Card role="group" aria-label="Days home">
       <div className="card-h">
-        <div>
-          <h2 className="t-card">{isCycleMonth ? 'Days home this cycle' : 'Days home'}</h2>
-          <p className="t-cap c-2 mt-0.5">
-            {formatMonth(month)} · {total} days
-          </p>
-        </div>
+        <h2 className="t-card">{isCycleMonth ? 'Days home this cycle' : 'Days home'}</h2>
+        <span className="t-cap c-3">{isCycleMonth ? `${total} days` : `${formatMonth(month)} · ${total} days`}</span>
       </div>
       <div className="stack gap-3.5">
         {housemates.map(h => {
           const home = total - listMonthDays(absences.filter(a => a.housemateId === h.id), month).length
           return (
             <div key={h.id} className="hstack">
-              <Avatar name={h.name} me={h.id === viewerId} />
+              <Avatar name={h.name} me={h.id === viewerId} size={28} />
               <div className="min-w-0 flex-1">
                 <div className="between mb-1.5">
-                  <span className="t-strong truncate">{h.name.split(' ')[0]}</span>
-                  <span className="num t-sm c-2 whitespace-nowrap">
+                  <span className="truncate font-medium">{h.name.split(' ')[0]}</span>
+                  <span className="num t-cap c-2 whitespace-nowrap">
                     {home} of {total}
                   </span>
                 </div>
-                <div className="bar">
+                <div className={h.id === viewerId ? 'bar' : 'bar mu'} aria-hidden="true">
                   <i style={{ width: `${(home / total) * 100}%` }} />
                 </div>
               </div>

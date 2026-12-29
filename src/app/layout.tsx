@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Inter } from "next/font/google";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/ui/app-nav";
-import { Backdrop } from "@/components/ui/backdrop";
+import { getShellSummary } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -23,16 +22,24 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  // This lookup reads the database. If it fails, the shell still renders, so the page's
+  // These lookups read the database. If one fails, the shell still renders, so the page's
   // error screen has somewhere to appear.
-  const viewer = session?.user ? await getViewer().catch(() => null) : null;
+  const [viewer, summary] = session?.user
+    ? await Promise.all([getViewer().catch(() => null), getShellSummary().catch(() => null)])
+    : [null, null];
 
   return (
-    <html lang="en" className={bricolage.variable}>
+    <html lang="en" className={inter.variable}>
       <body>
-        <Backdrop />
         {session?.user ? (
-          <AppShell firstName={viewer?.firstName ?? "Your"} initial={viewer?.initial ?? "?"}>
+          <AppShell
+            user={{
+              name: viewer?.housemate?.name ?? viewer?.firstName ?? "Your account",
+              email: viewer?.email ?? null,
+              initial: viewer?.initial ?? "?",
+            }}
+            summary={summary}
+          >
             {children}
           </AppShell>
         ) : (

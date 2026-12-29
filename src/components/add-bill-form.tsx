@@ -6,7 +6,7 @@ import { createBill } from '@/lib/actions/bills'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { UtilityIcon } from '@/components/ui/utility-icon'
 import { UsagePeriodInput } from '@/components/ui/usage-period-input'
-import { cycleAbbreviation, cycleUsageDefaults } from '@/lib/cycle-month'
+import { cycleAbbreviation, cycleName, cycleUsageDefaults } from '@/lib/cycle-month'
 import type { LastAmount } from '@/lib/last-bill'
 import { formatCents, parseAmountToCents } from '@/lib/money'
 
@@ -55,19 +55,22 @@ export function AddBillForm({
 
   return (
     <>
-      <button type="button" className="btn primary full only-m" onClick={() => setOpen(true)}>
-        <Plus className="ic s16" />
+      <button type="button" className="btn primary lg full only-m" onClick={() => setOpen(true)}>
+        <Plus className="ic s14" />
         Add bill
       </button>
 
       <div className="cols">
         <div className="col">{children}</div>
-        <div className="side only-d w-[340px] xl:w-[400px]">
-          <section className="glass accent card" aria-label="Add a bill">
+        <div className="side only-d">
+          <section className="card flush" aria-label="Add a bill">
             <div className="card-h">
               <h2 className="t-card">Add a bill</h2>
+              <span className="t-cap c-3">to {cycleName(composer.cycle.label)}</span>
             </div>
-            <Composer {...composer} />
+            <div className="px-5 pt-1 pb-5">
+              <Composer {...composer} />
+            </div>
           </section>
         </div>
       </div>
@@ -79,10 +82,10 @@ export function AddBillForm({
           // The close event arrives late, so ignore one left over from an effect that has since reopened.
           onClose={e => !e.currentTarget.open && setOpen(false)}
           onClick={e => e.target === e.currentTarget && e.currentTarget.close()}
-          className="glass raised sheet only-m fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-b-none border-b-0 p-0 text-ink backdrop:bg-(--glass-scrim) backdrop:backdrop-blur-[2px]"
+          className="only-m fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-tx backdrop:bg-black/40"
         >
           {/* Covers the whole dialog, so a click that lands on the dialog itself is on the backdrop. */}
-          <div className="px-5 pt-2.5 pb-4">
+          <div className="px-[18px] pt-2.5 pb-6">
             <div className="grabber mb-1" />
             <div className="between mb-2">
               <h2 className="t-section">Add a bill</h2>
@@ -115,24 +118,21 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
   }
 
   return (
-    <form
-      action={addBill}
-      className="flex flex-col gap-4 max-rail:gap-2.5"
-    >
+    <form action={addBill} className="flex flex-col gap-4 max-desk:gap-3">
       <input type="hidden" name="cycleId" value={cycle.id} />
       <input type="hidden" name="utilityId" value={utilityId ?? ''} />
       {even && <input type="hidden" name="splitOverride" value="even" />}
 
       <div className="field">
         <span className="label">Which utility?</span>
-        <div className="chips max-rail:gap-1.5" role="group" aria-label="Which utility?">
+        <div className="picks max-desk:gap-2" role="group" aria-label="Which utility?">
           {utilities.map(u => (
             <button
               key={u.id}
               type="button"
               aria-pressed={u.id === utilityId}
               onClick={() => setUtilityId(u.id)}
-              className={`chip max-rail:px-3 ${u.id === utilityId ? 'on' : ''}`}
+              className={u.id === utilityId ? 'pick on' : 'pick'}
             >
               <UtilityIcon name={u.name} size={14} />
               {u.name}
@@ -141,24 +141,29 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 max-rail:grid max-rail:grid-cols-2 max-rail:gap-3">
-        <div className="field">
-          <label className="field">
-            <span className="label">Amount</span>
-            <span className="input amount">
-              <span className="c-2">$</span>
-              <input name="amount" required placeholder="0.00" inputMode="decimal" className="w-full" />
-            </span>
-          </label>
-          {last && (
-            <span className="t-cap c-2 num">
-              Last: {formatCents(last.amountCents)} · {cycleAbbreviation(last.cycleLabel)}
-            </span>
-          )}
-        </div>
+      <div className="field">
+        <label className="field">
+          <span className="label">Amount</span>
+          <span className="input amount">
+            <span className="c-3">$</span>
+            <input name="amount" required placeholder="0.00" inputMode="decimal" className="w-full" />
+          </span>
+        </label>
+        {last && (
+          <span className="help num">
+            Last: {formatCents(last.amountCents)} · {cycleAbbreviation(last.cycleLabel)}
+          </span>
+        )}
+      </div>
+
+      <div className="grid-2">
         <label className="field">
           <span className="label">Paid on</span>
-          <input name="paymentDate" type="date" className="input max-rail:min-h-[54px]" />
+          <input name="paymentDate" type="date" className="input w-full" />
+        </label>
+        <label className="field">
+          <span className="label">Note (optional)</span>
+          <input name="notes" placeholder="e.g. late fee" className="input w-full" />
         </label>
       </div>
 
@@ -168,23 +173,18 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         defaultEnd={usage?.end}
       />
 
-      <label className="field">
-        <span className="label">Note (optional)</span>
-        <input name="notes" placeholder="e.g. includes late fee" className="input" />
-      </label>
-
       <button
         type="button"
         role="switch"
         aria-checked={even}
         onClick={() => setEven(v => !v)}
-        className="t-sm c-2 flex items-center gap-3 text-left max-rail:min-h-10"
+        className="c-2 flex items-center gap-2.5 text-left max-desk:min-h-10"
       >
-        <span className={`toggle ${even ? 'on' : ''}`} />
+        <span className={even ? 'toggle on' : 'toggle'} />
         Split evenly, ignore absences
       </button>
 
-      <SubmitButton className="btn primary full" pendingLabel="Adding…">Add bill</SubmitButton>
+      <SubmitButton className="btn primary lg full" pendingLabel="Adding…">Add bill</SubmitButton>
       <p role="status" className="t-cap c-2 num text-center empty:hidden">{added}</p>
     </form>
   )

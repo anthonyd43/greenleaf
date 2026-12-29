@@ -14,12 +14,12 @@ export type BadgeVariant =
 
 const VARIANTS: Record<BadgeVariant, { className: string; icon?: LucideIcon }> = {
   open: { className: 'open' },
-  finalized: { className: 'finalized' },
+  finalized: { className: 'plain' },
   requested: { className: 'requested' },
   settled: { className: 'paid', icon: Check },
-  paid: { className: 'paid' },
+  paid: { className: 'paid', icon: Check },
   unpaid: { className: 'unpaid' },
-  neutral: { className: 'finalized' },
+  neutral: { className: 'plain' },
   draft: { className: 'draft' },
   personal: { className: 'personal', icon: Lock },
 }

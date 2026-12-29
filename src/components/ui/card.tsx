@@ -1,10 +1,9 @@
 import { twMerge } from 'tailwind-merge'
 
 const VARIANTS = {
-  surface: 'glass card',
-  raised: 'glass raised card',
-  accent: 'glass accent card',
-  well: 'well card',
+  surface: 'card',
+  accent: 'card hl',
+  warn: 'card wn',
 }
 
 export function Card({
@@ -19,11 +18,11 @@ export function Card({
   return <div className={twMerge(VARIANTS[variant], flush && 'flush', className)} {...props} />
 }
 
-export function CardHeader({ title, badge }: { title: string; badge?: React.ReactNode }) {
+export function CardHeader({ title, aside }: { title: string; aside?: React.ReactNode }) {
   return (
     <div className="card-h">
       <h2 className="t-card">{title}</h2>
-      {badge}
+      {aside}
     </div>
   )
 }
