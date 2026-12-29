@@ -55,7 +55,7 @@ export function AddBillForm({
 
   return (
     <>
-      <button type="button" className="btn primary block only-m" onClick={() => setOpen(true)}>
+      <button type="button" className="btn primary full only-m" onClick={() => setOpen(true)}>
         <Plus className="ic s16" />
         Add bill
       </button>
@@ -181,7 +181,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         Split evenly, ignore absences
       </button>
 
-      <SubmitButton className="btn primary block" pendingLabel="Adding…">Add bill</SubmitButton>
+      <SubmitButton className="btn primary full" pendingLabel="Adding…">Add bill</SubmitButton>
       <p role="status" className="t-cap c-2 num text-center empty:hidden">{added}</p>
     </form>
   )

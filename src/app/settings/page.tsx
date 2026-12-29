@@ -34,7 +34,7 @@ export default async function SettingsPage() {
           <h2 className="t-section">Housemates</h2>
           <p className="t-sm c-2 mt-0.5">Email controls who can sign in. The Venmo username powers request links.</p>
         </div>
-        <div className="grid-2 m-1 gap-5 max-rail:gap-4">
+        <div className="grid-2 stack-m gap-5 max-rail:gap-4">
           {mates.map(m => {
             const isViewer = m.id === viewer?.housemate?.id
             const first = m.name.split(' ')[0]

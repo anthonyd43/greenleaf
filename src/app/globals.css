@@ -199,7 +199,7 @@
   .btn.glassy:hover { background: var(--glass-strong); }
   .btn.ghost { color: var(--ink-link); padding-left: 8px; padding-right: 8px; }
   .btn.danger { background: var(--status-danger-bg); color: var(--status-danger); border: 1px solid rgba(240, 154, 154, 0.45); }
-  .btn.block { width: 100%; }
+  .btn.full { display: flex; width: 100%; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-sm); color: var(--ink-3); transition: background 0.15s ease, color 0.15s ease; }
   .icon-btn:hover { background: var(--glass-raised); color: var(--ink); }
   .icon-btn.danger:hover { background: var(--status-danger-bg); color: var(--status-danger); }
@@ -314,6 +314,7 @@
     .tabbar .nav-item { width: auto; flex: 1; padding: 6px 0 4px; }
     .tabbar .nav-item .pill { width: 44px; height: 28px; }
     .cols { flex-direction: column; }
+    .grid-2.stack-m { grid-template-columns: 1fr; }
     .cols > .side { width: 100%; }
     .cols > .col { width: 100%; }
     .card { padding: var(--space-4); }
@@ -336,11 +337,7 @@
 }
 
 @layer utilities {
-  .btn.block { display: flex; }
-  .grid-2.m-1, .grid-3.m-1 { margin: 0; }
-
   @media (width < 841px) {
-    .grid-2.m-1, .grid-3.m-1 { grid-template-columns: 1fr; }
     /* iOS zooms the page when a focused field's text is under 16px. */
     :is(input, select, textarea):not(.amount, .amount *) { font-size: 16px; }
   }

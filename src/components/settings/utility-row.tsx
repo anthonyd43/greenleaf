@@ -88,7 +88,7 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
             }
           >
             <input type="hidden" name="id" value={u.id} />
-            <div className="grid-2 m-1">
+            <div className="grid-2 stack-m">
               <label className="field">
                 <span className="label">Name</span>
                 <input name="name" defaultValue={u.name} className="input w-full" required />
