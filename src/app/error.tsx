@@ -5,7 +5,7 @@ import { RotateCcw, TriangleAlert } from 'lucide-react'
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
-    <div className="relative z-[1] self-center py-16 max-rail:px-4">
+    <div className="relative z-[1] self-center py-16 max-desk:px-4">
       <div className="glass card mx-auto flex max-w-[460px] flex-col items-center gap-3 p-8 text-center" role="alert">
         <TriangleAlert className="ic s20 text-status-danger" />
         <h1 className="t-section">Something went wrong</h1>

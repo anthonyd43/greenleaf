@@ -33,14 +33,14 @@ export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: stri
     <div className="row hover min-h-16">
       <Link
         href={`/bills/${bill.id}`}
-        className="flex min-w-0 flex-1 items-center gap-3 max-rail:grid max-rail:grid-cols-[auto_minmax(0,1fr)_auto] max-rail:gap-y-0.5"
+        className="flex min-w-0 flex-1 items-center gap-3 max-desk:grid max-desk:grid-cols-[auto_minmax(0,1fr)_auto] max-desk:gap-y-0.5"
       >
-        <span className="max-rail:row-span-2">
+        <span className="max-desk:row-span-2">
           <IconSquare name={utility.name} />
         </span>
-        <span className="grow max-rail:contents">
-          <span className="title block max-rail:col-start-2 max-rail:row-start-1 max-rail:self-end">{utility.name}</span>
-          <span className="meta block max-rail:col-span-2 max-rail:col-start-2 max-rail:row-start-2 max-rail:self-start">
+        <span className="grow max-desk:contents">
+          <span className="title block max-desk:col-start-2 max-desk:row-start-1 max-desk:self-end">{utility.name}</span>
+          <span className="meta block max-desk:col-span-2 max-desk:col-start-2 max-desk:row-start-2 max-desk:self-start">
             {describe(row, ownerName)}
           </span>
         </span>
@@ -49,19 +49,19 @@ export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: stri
         ) : (
           isPersonalUtility(utility) && <Badge variant="personal" className="only-d">Personal</Badge>
         )}
-        <span className="money max-rail:col-start-3 max-rail:row-start-1 max-rail:self-end">{amount}</span>
+        <span className="money max-desk:col-start-3 max-desk:row-start-1 max-desk:self-end">{amount}</span>
       </Link>
-      <span className="-mr-2 flex items-center gap-1 max-rail:-mr-3 max-rail:gap-0">
+      <span className="-mr-2 flex items-center gap-1 max-desk:-mr-3 max-desk:gap-0">
         {bill.status === 'draft' && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
-            <button className="btn glassy sm max-rail:size-10 max-rail:p-0" aria-label={`Confirm ${utility.name}`}>
+            <button className="btn glassy sm max-desk:size-10 max-desk:p-0" aria-label={`Confirm ${utility.name}`}>
               <Check className="ic s14" />
-              <span className="max-rail:hidden">Confirm</span>
+              <span className="max-desk:hidden">Confirm</span>
             </button>
           </form>
         )}
-        <Link href={`/bills/${bill.id}`} className="icon-btn max-rail:size-10" aria-label={`Edit ${utility.name}`}>
+        <Link href={`/bills/${bill.id}`} className="icon-btn max-desk:size-10" aria-label={`Edit ${utility.name}`}>
           <Pencil className="ic s16" />
         </Link>
         <ConfirmButton
@@ -69,7 +69,7 @@ export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: stri
           fields={{ id: bill.id }}
           message={<>Delete {utility.name} · <span className="num">{amount}</span>?</>}
           confirmLabel="Delete"
-          triggerClassName="icon-btn danger max-rail:size-10"
+          triggerClassName="icon-btn danger max-desk:size-10"
           triggerLabel={`Delete ${utility.name}`}
         >
           <Trash2 className="ic s16" />

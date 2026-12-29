@@ -39,7 +39,7 @@ export default async function BillsPage({
             Bills are logged against the open cycle. Start one and the add-bill form appears here.
           </p>
           {latest && (
-            <Link href={`/cycles/${latest.id}`} className="link max-rail:min-h-10">
+            <Link href={`/cycles/${latest.id}`} className="link max-desk:min-h-10">
               See {cycleName(latest.label)}
               <ArrowRight className="ic s14" />
             </Link>
@@ -88,13 +88,13 @@ export default async function BillsPage({
               {openRows.length} bill{openRows.length === 1 ? '' : 's'}
               {drafts > 0 ? ` · ${drafts} draft` : openRows.length > 0 ? ' · all confirmed' : ''}
             </span>
-            <Link href={`/cycles/${open.id}`} className="link max-rail:min-h-10">
+            <Link href={`/cycles/${open.id}`} className="link max-desk:min-h-10">
               View splits
               <ArrowRight className="ic s14" />
             </Link>
           </div>
         </Card>
-        <Link href="/cycles" className="link self-center max-rail:min-h-10">
+        <Link href="/cycles" className="link self-center max-desk:min-h-10">
           Earlier months are in Cycles
           <ArrowRight className="ic s14" />
         </Link>

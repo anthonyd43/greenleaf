@@ -38,9 +38,9 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const note = `Greenleaf utilities — ${cycle.label} (cycle ${cycle.cycleNumber})`
 
   return (
-    <div className="mx-auto flex max-w-[1040px] flex-col gap-5 max-rail:gap-4">
+    <div className="mx-auto flex max-w-[1040px] flex-col gap-5 max-desk:gap-4">
       <div>
-        <Link href="/cycles" className="link max-rail:min-h-10">
+        <Link href="/cycles" className="link max-desk:min-h-10">
           <ArrowLeft className="ic s14" />
           All cycles
         </Link>
@@ -63,16 +63,16 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      <div className="glass px-5 py-4 max-rail:px-4 max-rail:py-3.5">
+      <div className="glass px-5 py-4 max-desk:px-4 max-desk:py-3.5">
         <CycleStepper status={cycle.status} />
       </div>
 
-      <div className="grid-3 max-rail:grid-cols-2">
-        <Stat label="Household total" className={collection ? undefined : 'max-rail:col-span-2'}>
+      <div className="grid-3 max-desk:grid-cols-2">
+        <Stat label="Household total" className={collection ? undefined : 'max-desk:col-span-2'}>
           {formatCents(cycleTotalCents(billRows))}
         </Stat>
         {collection && (
-          <Stat label="Collected" className="max-rail:order-1 max-rail:col-span-2">
+          <Stat label="Collected" className="max-desk:order-1 max-desk:col-span-2">
             {formatCents(collection.paidCents)}{' '}
             <span className="c-2 text-sm font-medium tracking-normal">of {formatCents(collection.dueCents)}</span>
           </Stat>
@@ -129,7 +129,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
 
       {!isOpen && (
         <section
-          className="well flex items-center gap-3 px-5 py-3.5 max-rail:flex-wrap max-rail:items-start max-rail:p-4"
+          className="well flex items-center gap-3 px-5 py-3.5 max-desk:flex-wrap max-desk:items-start max-desk:p-4"
           aria-label="Reopen cycle"
         >
           {householdChanged ? (
@@ -149,14 +149,14 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 {billsMissingUsage(billRows).length > 0 &&
                   ' Some bills have no usage period and will need one before it can be finalized again.'}
               </p>
-              <div className="flex justify-end max-rail:w-full">
+              <div className="flex justify-end max-desk:w-full">
                 <ConfirmButton
                   action={reopenCycle}
                   fields={{ cycleId: cycle.id }}
                   message={`Reopen ${cycleName(cycle.label)}?`}
                   confirmLabel="Yes, reopen"
                   cancelLabel="Keep it"
-                  triggerClassName="btn danger sm max-rail:w-full"
+                  triggerClassName="btn danger sm max-desk:w-full"
                 >
                   Reopen {cycleShortName(cycle.label)}
                 </ConfirmButton>
@@ -171,7 +171,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
 
 function Stat({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className={twMerge('glass min-w-0 px-5 py-4 max-rail:px-4 max-rail:py-3.5', className)}>
+    <div className={twMerge('glass min-w-0 px-5 py-4 max-desk:px-4 max-desk:py-3.5', className)}>
       <div className="t-cap c-2">{label}</div>
       <div className="money lg mt-1">{children}</div>
     </div>

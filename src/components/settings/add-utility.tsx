@@ -23,7 +23,7 @@ export function AddUtility({ people }: { people: Person[] }) {
   }
 
   return (
-    <div className="border-t border-border-subtle p-5 max-rail:p-4">
+    <div className="border-t border-border-subtle p-5 max-desk:p-4">
       <NewUtilityForm people={people} onClose={() => setAdding(false)} />
     </div>
   )

@@ -14,7 +14,7 @@ export async function StartCycleCard() {
   const month = defaultNewCycleMonth(latest?.label, new Date().toISOString().slice(0, 10))
 
   return (
-    <Card variant="accent" className="flex flex-col gap-4 p-6 max-rail:p-5">
+    <Card variant="accent" className="flex flex-col gap-4 p-6 max-desk:p-5">
       <div className="between">
         <span className="t-over">Between cycles</span>
         {latest && (
@@ -31,7 +31,7 @@ export async function StartCycleCard() {
         <div className="min-w-[260px] flex-1">
           <MonthYearInput name="month" label="Cycle" defaultMonth={month} required />
         </div>
-        <SubmitButton className="btn primary max-rail:w-full" pendingLabel="Starting…">
+        <SubmitButton className="btn primary max-desk:w-full" pendingLabel="Starting…">
           Start cycle
           <ArrowRight className="ic s16" />
         </SubmitButton>

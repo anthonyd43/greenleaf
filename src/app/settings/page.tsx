@@ -39,7 +39,7 @@ export default async function SettingsPage() {
   const firstNameOf = (id: number) => everyone.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 max-rail:gap-4">
+    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-5 max-desk:gap-4">
       <PageHeader title="Settings" sub="Housemates, utilities and your account" />
       <SectionNav sections={SECTIONS} />
 
@@ -48,7 +48,7 @@ export default async function SettingsPage() {
           <h2 className="t-section">Housemates</h2>
           <p className="t-sm c-2 mt-0.5">Email controls who can sign in. The Venmo username powers request links.</p>
         </div>
-        <div className="grid-2 stack-m gap-5 max-rail:gap-4">
+        <div className="grid-2 stack-m gap-5 max-desk:gap-4">
           {mates.map(m => {
             const isViewer = m.id === viewer?.housemate?.id
             const first = m.name.split(' ')[0]
@@ -106,7 +106,7 @@ export default async function SettingsPage() {
             )
           })}
           {householdLocked ? (
-            <div className="well col-span-full flex items-start gap-3 px-5 py-3.5 max-rail:p-4" role="note">
+            <div className="well col-span-full flex items-start gap-3 px-5 py-3.5 max-desk:p-4" role="note">
               <Lock className="ic c-3 mt-0.5" />
               <p className="t-sm c-2 min-w-0 flex-1">
                 Inviting and removing housemates is paused. {unfrozen.length === 1 ? 'One imported cycle is' : `${unfrozen.length} imported cycles are`}{' '}
@@ -153,14 +153,14 @@ export default async function SettingsPage() {
       {viewer && (
         <section id="account" className="mt-3 flex scroll-mt-6 flex-col gap-3.5">
           <h2 className="t-section">Account</h2>
-          <Card className="hstack max-rail:flex-wrap">
+          <Card className="hstack max-desk:flex-wrap">
             <Avatar name={viewer.firstName} me />
             <div className="min-w-0 flex-1">
               <div className="t-strong truncate">{viewer.housemate?.name ?? viewer.firstName}</div>
               <div className="t-cap c-2 break-words">{viewer.email} · signed in with Google</div>
             </div>
-            <form action={signOutAction} className="max-rail:mt-1 max-rail:w-full">
-              <SubmitButton className="btn glassy max-rail:w-full" pendingLabel="Signing out…">
+            <form action={signOutAction} className="max-desk:mt-1 max-desk:w-full">
+              <SubmitButton className="btn glassy max-desk:w-full" pendingLabel="Signing out…">
                 <LogOut className="ic s16" />
                 Sign out
               </SubmitButton>

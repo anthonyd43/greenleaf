@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Inter } from "next/font/google";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/ui/app-nav";
-import { Backdrop } from "@/components/ui/backdrop";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -28,9 +26,8 @@ export default async function RootLayout({
   const viewer = session?.user ? await getViewer().catch(() => null) : null;
 
   return (
-    <html lang="en" className={bricolage.variable}>
+    <html lang="en" className={inter.variable}>
       <body>
-        <Backdrop />
         {session?.user ? (
           <AppShell firstName={viewer?.firstName ?? "Your"} initial={viewer?.initial ?? "?"}>
             {children}

@@ -117,7 +117,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
   return (
     <form
       action={addBill}
-      className="flex flex-col gap-4 max-rail:gap-2.5"
+      className="flex flex-col gap-4 max-desk:gap-2.5"
     >
       <input type="hidden" name="cycleId" value={cycle.id} />
       <input type="hidden" name="utilityId" value={utilityId ?? ''} />
@@ -125,14 +125,14 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
 
       <div className="field">
         <span className="label">Which utility?</span>
-        <div className="chips max-rail:gap-1.5" role="group" aria-label="Which utility?">
+        <div className="chips max-desk:gap-1.5" role="group" aria-label="Which utility?">
           {utilities.map(u => (
             <button
               key={u.id}
               type="button"
               aria-pressed={u.id === utilityId}
               onClick={() => setUtilityId(u.id)}
-              className={`chip max-rail:px-3 ${u.id === utilityId ? 'on' : ''}`}
+              className={`chip max-desk:px-3 ${u.id === utilityId ? 'on' : ''}`}
             >
               <UtilityIcon name={u.name} size={14} />
               {u.name}
@@ -141,7 +141,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 max-rail:grid max-rail:grid-cols-2 max-rail:gap-3">
+      <div className="flex flex-col gap-4 max-desk:grid max-desk:grid-cols-2 max-desk:gap-3">
         <div className="field">
           <label className="field">
             <span className="label">Amount</span>
@@ -158,7 +158,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         </div>
         <label className="field">
           <span className="label">Paid on</span>
-          <input name="paymentDate" type="date" className="input max-rail:min-h-[54px]" />
+          <input name="paymentDate" type="date" className="input max-desk:min-h-[54px]" />
         </label>
       </div>
 
@@ -178,7 +178,7 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         role="switch"
         aria-checked={even}
         onClick={() => setEven(v => !v)}
-        className="t-sm c-2 flex items-center gap-3 text-left max-rail:min-h-10"
+        className="t-sm c-2 flex items-center gap-3 text-left max-desk:min-h-10"
       >
         <span className={`toggle ${even ? 'on' : ''}`} />
         Split evenly, ignore absences

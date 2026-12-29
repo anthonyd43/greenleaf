@@ -29,10 +29,10 @@ export function TripList({ trips }: { trips: Trip[] }) {
         <h2 className="t-card">Trips</h2>
       </div>
       {trips.length === 0 ? (
-        <p className="t-sm c-2 px-5 pb-5 max-rail:px-4">No trips logged.</p>
+        <p className="t-sm c-2 px-5 pb-5 max-desk:px-4">No trips logged.</p>
       ) : (
         <>
-          <div className="chips px-5 pb-4 max-rail:px-4 max-rail:pb-3" role="group" aria-label="Filter trips">
+          <div className="chips px-5 pb-4 max-desk:px-4 max-desk:pb-3" role="group" aria-label="Filter trips">
             {[[null, 'All'] as const, ...travellers].map(([id, label]) => (
               <button
                 key={id ?? 'all'}
@@ -68,7 +68,7 @@ export function TripList({ trips }: { trips: Trip[] }) {
                   fields={{ id: t.id }}
                   message="Delete this trip?"
                   confirmLabel="Delete"
-                  triggerClassName="icon-btn danger max-rail:size-10"
+                  triggerClassName="icon-btn danger max-desk:size-10"
                   triggerLabel={`Delete ${t.name}'s trip, ${t.dates}`}
                 >
                   <Trash2 className="ic" />

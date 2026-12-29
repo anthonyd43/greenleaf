@@ -35,8 +35,8 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
     <div>
       <div className="row">
         <IconSquare name={u.name} />
-        <div className="flex min-w-0 flex-1 items-center gap-3 max-rail:flex-wrap max-rail:gap-x-3.5 max-rail:gap-y-0.5">
-          <div className="min-w-0 flex-1 max-rail:basis-full">
+        <div className="flex min-w-0 flex-1 items-center gap-3 max-desk:flex-wrap max-desk:gap-x-3.5 max-desk:gap-y-0.5">
+          <div className="min-w-0 flex-1 max-desk:basis-full">
             <div className="title">{u.name}</div>
             {notes.map(note => (
               <div key={String(note)} className="meta !whitespace-normal">
@@ -44,13 +44,13 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
               </div>
             ))}
           </div>
-          <div className="w-40 max-rail:w-auto max-rail:py-[5px]">
+          <div className="w-40 max-desk:w-auto max-desk:py-[5px]">
             <span className="chip">{splitLabel}</span>
           </div>
-          <div className={`w-[100px] max-rail:w-auto ${u.portalUrl ? '' : 'max-rail:hidden'}`}>
+          <div className={`w-[100px] max-desk:w-auto ${u.portalUrl ? '' : 'max-desk:hidden'}`}>
             {u.portalUrl && (
               <a
-                className="link max-rail:min-h-10"
+                className="link max-desk:min-h-10"
                 href={u.portalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -64,7 +64,7 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
         </div>
         <button
           type="button"
-          className="icon-btn max-rail:size-10"
+          className="icon-btn max-desk:size-10"
           aria-label={`Edit ${u.name}`}
           aria-expanded={editing}
           aria-controls={formId}
@@ -75,7 +75,7 @@ export function UtilityRow({ utility: u }: { utility: UtilityRowData }) {
       </div>
 
       {editing && (
-        <div id={formId} className="px-5 pb-5 max-rail:px-4 max-rail:pb-4">
+        <div id={formId} className="px-5 pb-5 max-desk:px-4 max-desk:pb-4">
           <SaveForm
             action={updateUtility}
             saveLabel={`Save ${u.name}`}

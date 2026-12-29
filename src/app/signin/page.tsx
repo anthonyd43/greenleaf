@@ -31,12 +31,12 @@ export default async function SignIn({
   const notice = !error ? null : refused ? REFUSED : FAILED
 
   return (
-    <main className="relative z-[1] grid min-h-dvh grid-cols-2 max-rail:block max-rail:min-h-0">
+    <main className="relative z-[1] grid min-h-dvh grid-cols-2 max-desk:block max-desk:min-h-0">
       <SigninArt />
-      <div className="flex items-center py-16 pl-12 pr-16 max-rail:px-6 max-rail:pb-10 max-rail:pt-5">
-        <div className="flex w-full max-w-[420px] flex-col items-start gap-5 max-rail:max-w-none max-rail:gap-4">
+      <div className="flex items-center py-16 pl-12 pr-16 max-desk:px-6 max-desk:pb-10 max-desk:pt-5">
+        <div className="flex w-full max-w-[420px] flex-col items-start gap-5 max-desk:max-w-none max-desk:gap-4">
           <LeafLogo size={52} />
-          <h1 className="text-balance text-[44px] font-semibold leading-[48px] tracking-[-0.02em] max-rail:text-[38px] max-rail:leading-[42px]">
+          <h1 className="text-balance text-[44px] font-semibold leading-[48px] tracking-[-0.02em] max-desk:text-[38px] max-desk:leading-[42px]">
             Split the bills, keep the peace.
           </h1>
           <p className="c-2 text-base leading-6">
@@ -52,14 +52,14 @@ export default async function SignIn({
             </div>
           )}
           <form
-            className="max-rail:w-full"
+            className="max-desk:w-full"
             action={async () => {
               'use server'
               // Without the chooser, Google silently reuses the account that was just refused.
               await signIn('google', { redirectTo: '/' }, refused ? { prompt: 'select_account' } : undefined)
             }}
           >
-            <button type="submit" className="btn primary mt-1 px-7 py-3.5 text-[15px] max-rail:w-full">
+            <button type="submit" className="btn primary mt-1 px-7 py-3.5 text-[15px] max-desk:w-full">
               {notice?.action ?? 'Continue with Google'}
               <ArrowRight className="ic s16" />
             </button>

@@ -13,7 +13,7 @@ export function QuickActions({ settleHref }: { settleHref: string }) {
         <Link
           key={label}
           href={href}
-          className="glass flex items-center gap-3 rounded-[var(--radius-lg)] px-[18px] py-3.5 font-medium max-rail:flex-col max-rail:items-start max-rail:gap-2 max-rail:p-3.5 max-rail:text-[13px]"
+          className="glass flex items-center gap-3 rounded-[var(--radius-lg)] px-[18px] py-3.5 font-medium max-desk:flex-col max-desk:items-start max-desk:gap-2 max-desk:p-3.5 max-desk:text-[13px]"
         >
           <Icon className="ic s20 text-ink-accent" />
           {label}

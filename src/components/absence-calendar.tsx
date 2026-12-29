@@ -47,7 +47,7 @@ function dayClass(away: boolean, pending: boolean, today: boolean): string {
     : away
       ? 'border-transparent bg-(--accent) font-semibold text-ink-on-accent'
       : `bg-glass-surface hover:bg-glass-raised ${today ? 'border-(--border-highlight)' : 'border-border-subtle'}`
-  return `flex h-14 flex-col items-center justify-center rounded-(--radius-md) border text-[15px] font-medium tabular-nums max-rail:h-[46px] ${fill}`
+  return `flex h-14 flex-col items-center justify-center rounded-(--radius-md) border text-[15px] font-medium tabular-nums max-desk:h-[46px] ${fill}`
 }
 
 function MonthGrid({
@@ -99,7 +99,7 @@ function MonthGrid({
   return (
     <>
       <div
-        className="grid grid-cols-7 gap-1.5 max-rail:gap-1"
+        className="grid grid-cols-7 gap-1.5 max-desk:gap-1"
         role="group"
         aria-label={`${firstName}'s days away, ${formatMonth(month)}`}
       >
@@ -151,18 +151,18 @@ function MonthGrid({
           </label>
         )}
 
-        <div className="flex items-center justify-between gap-4 max-rail:flex-col max-rail:items-stretch">
-          <p className="t-sm c-2 max-rail:text-xs">
+        <div className="flex items-center justify-between gap-4 max-desk:flex-col max-desk:items-stretch">
+          <p className="t-sm c-2 max-desk:text-xs">
             {firstName} · {selected.size} {selected.size === 1 ? 'day' : 'days'} away in {monthName}
             {dirty && ` · ${changes} unsaved ${changes === 1 ? 'change' : 'changes'}`}
           </p>
           <div className="hstack">
             {dirty && (
-              <button type="button" onClick={reset} className="btn glassy max-rail:flex-1">
+              <button type="button" onClick={reset} className="btn glassy max-desk:flex-1">
                 Reset
               </button>
             )}
-            <SubmitButton className="btn primary max-rail:flex-1" pendingLabel="Saving…" disabled={!dirty}>
+            <SubmitButton className="btn primary max-desk:flex-1" pendingLabel="Saving…" disabled={!dirty}>
               Save
             </SubmitButton>
           </div>
@@ -205,7 +205,7 @@ function RangeForm({
           id={panelId}
           action={createAbsence}
           onReset={() => setStart('')}
-          className="well mt-1 grid grid-cols-[1fr_1fr_1.4fr] gap-3 p-4 max-rail:grid-cols-2 max-rail:p-3.5"
+          className="well mt-1 grid grid-cols-[1fr_1fr_1.4fr] gap-3 p-4 max-desk:grid-cols-2 max-desk:p-3.5"
         >
           <input type="hidden" name="housemateId" value={housemateId} />
           <label className="field">
@@ -216,7 +216,7 @@ function RangeForm({
             <span className="label">End date</span>
             <input name="endDate" type="date" className="input num w-full" min={start} required />
           </label>
-          <label className="field max-rail:col-span-2">
+          <label className="field max-desk:col-span-2">
             <span className="label">Note</span>
             <input name="note" placeholder="e.g. work trip" className="input w-full" />
           </label>
@@ -271,8 +271,8 @@ export function AbsenceCalendar({
             <p className="t-sm c-2">Add a housemate first.</p>
           ) : (
             <>
-              <div className="between mb-5 max-rail:flex-col max-rail:items-stretch">
-                <div className="chips max-rail:gap-1.5" role="group" aria-label="Housemate">
+              <div className="between mb-5 max-desk:flex-col max-desk:items-stretch">
+                <div className="chips max-desk:gap-1.5" role="group" aria-label="Housemate">
                   {housemates.map(h => {
                     const on = h.id === housemateId
                     return (
@@ -282,7 +282,7 @@ export function AbsenceCalendar({
                         aria-pressed={on}
                         disabled={dirty}
                         onClick={() => setHousemateId(h.id)}
-                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-rail:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
+                        className={`chip py-[5px] pr-3.5 pl-[5px] disabled:opacity-50 max-desk:pr-2.5 ${on ? 'on disabled:opacity-100' : ''}`}
                       >
                         <Avatar
                           name={h.name}
@@ -295,10 +295,10 @@ export function AbsenceCalendar({
                     )
                   })}
                 </div>
-                <div className="flex items-center gap-1 max-rail:justify-between">
+                <div className="flex items-center gap-1 max-desk:justify-between">
                   <button
                     type="button"
-                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    className="icon-btn disabled:opacity-40 max-desk:size-10"
                     disabled={dirty}
                     onClick={() => setPickedMonth(addMonths(month, -1))}
                     aria-label="Previous month"
@@ -310,7 +310,7 @@ export function AbsenceCalendar({
                   </span>
                   <button
                     type="button"
-                    className="icon-btn disabled:opacity-40 max-rail:size-10"
+                    className="icon-btn disabled:opacity-40 max-desk:size-10"
                     disabled={dirty}
                     onClick={() => setPickedMonth(addMonths(month, 1))}
                     aria-label="Next month"
@@ -346,7 +346,7 @@ export function AbsenceCalendar({
         </Card>
       </div>
 
-      <div className="side rail:w-[360px]">
+      <div className="side desk:w-[360px]">
         <DaysHome
           month={month}
           isCycleMonth={month === cycleMonth}

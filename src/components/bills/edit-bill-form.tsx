@@ -33,7 +33,7 @@ export function EditBillForm({
 
   return (
     <Card flush role="region" aria-label="Bill details">
-      <form id={FORM_ID} action={save} className="flex flex-col gap-4 p-5 max-rail:p-4">
+      <form id={FORM_ID} action={save} className="flex flex-col gap-4 p-5 max-desk:p-4">
         <input type="hidden" name="id" value={bill.id} />
         <input type="hidden" name="cycleId" value={bill.cycleId} />
 
@@ -73,7 +73,7 @@ export function EditBillForm({
         />
 
         <details open={Boolean(bill.usagePeriodText)}>
-          <summary className="t-cap c-2 cursor-pointer max-rail:py-3">Usage period as written on the bill</summary>
+          <summary className="t-cap c-2 cursor-pointer max-desk:py-3">Usage period as written on the bill</summary>
           <input
             name="usagePeriodText"
             aria-label="Usage period text"
@@ -88,7 +88,7 @@ export function EditBillForm({
           <input name="notes" defaultValue={bill.notes ?? ''} placeholder="e.g. includes late fee" className="input" />
         </label>
 
-        <label className="t-sm c-2 flex cursor-pointer items-center gap-3 max-rail:min-h-10">
+        <label className="t-sm c-2 flex cursor-pointer items-center gap-3 max-desk:min-h-10">
           <input
             type="checkbox"
             role="switch"
@@ -102,7 +102,7 @@ export function EditBillForm({
         </label>
       </form>
 
-      <div className="row card-f max-rail:flex-col-reverse max-rail:items-stretch">
+      <div className="row card-f max-desk:flex-col-reverse max-desk:items-stretch">
         <ConfirmButton
           action={deleteBillAndLeave}
           fields={{ id: bill.id }}
@@ -113,7 +113,7 @@ export function EditBillForm({
           <Trash2 className="ic s16" />
           Delete bill
         </ConfirmButton>
-        <div className="hstack max-rail:flex-col-reverse max-rail:items-stretch">
+        <div className="hstack max-desk:flex-col-reverse max-desk:items-stretch">
           <Link href="/bills" className="btn glassy">Cancel</Link>
           <SubmitButton form={FORM_ID} className="btn primary" pendingLabel="Saving…" pending={saving}>
             Save changes

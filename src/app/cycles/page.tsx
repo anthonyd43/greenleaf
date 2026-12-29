@@ -38,7 +38,7 @@ export default async function CyclesPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[900px] flex-col gap-5 max-rail:gap-4">
+    <div className="mx-auto flex max-w-[900px] flex-col gap-5 max-desk:gap-4">
       <PageHeader title="Cycles" sub="Every month’s bills, splits and settlement" />
 
       {open.length === 0 && <StartCycleCard />}
@@ -48,7 +48,7 @@ export default async function CyclesPage() {
         return (
           <section
             key={c.cycleId}
-            className="glass accent card flex flex-col gap-4 p-6 max-rail:p-5"
+            className="glass accent card flex flex-col gap-4 p-6 max-desk:p-5"
             aria-label="Current cycle"
           >
             <div className="between">
@@ -58,7 +58,7 @@ export default async function CyclesPage() {
               <Badge variant={CYCLE_STATUS.open.badge}>{CYCLE_STATUS.open.label}</Badge>
             </div>
             <CycleStepper status={c.status} />
-            <div className="between border-t border-border-accent pt-4 max-rail:flex-col max-rail:items-stretch">
+            <div className="between border-t border-border-accent pt-4 max-desk:flex-col max-desk:items-stretch">
               <div>
                 <div className="t-cap c-2">Household total</div>
                 <div className="money lg">{formatCents(c.totalCents)}</div>
@@ -103,7 +103,7 @@ export default async function CyclesPage() {
                     <i style={{ width: `${Math.round((c.totalCents / maxTotal) * 100)}%` }} />
                   </span>
                   <Badge variant={CYCLE_STATUS.settled.badge}>{CYCLE_STATUS.settled.label}</Badge>
-                  <span className="money min-w-[68px] text-right max-rail:min-w-0">{formatCents(c.totalCents)}</span>
+                  <span className="money min-w-[68px] text-right max-desk:min-w-0">{formatCents(c.totalCents)}</span>
                   <ChevronRight className="ic s16 c-3" />
                 </Link>
               ))}
@@ -123,7 +123,7 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
 
   return (
     <section className="glass card flex flex-col gap-3.5" aria-label={`${name}, needs settling`}>
-      <div className="between max-rail:items-start">
+      <div className="between max-desk:items-start">
         <div className="hstack wrap gap-x-3 gap-y-1.5">
           <h3 className="t-section">
             <Link href={href} className={COVER}>{name}</Link>
@@ -142,9 +142,9 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
           </div>
         </div>
       )}
-      <div className="between max-rail:-mb-2 max-rail:flex-col max-rail:items-start max-rail:gap-0.5">
+      <div className="between max-desk:-mb-2 max-desk:flex-col max-desk:items-start max-desk:gap-0.5">
         <span className="t-cap c-2 text-balance">{collection && <WhoOwes cycleId={cycle.cycleId} />}</span>
-        <Link href={href} className="link relative z-10 flex-none max-rail:min-h-10" aria-label={`${action} ${name}`}>
+        <Link href={href} className="link relative z-10 flex-none max-desk:min-h-10" aria-label={`${action} ${name}`}>
           {action}
           <ArrowRight className="ic s14" />
         </Link>

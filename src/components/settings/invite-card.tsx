@@ -23,7 +23,7 @@ export function InviteCard({ openCycleName }: { openCycleName: string | null }) 
         doneLabel="Added"
         className="flex flex-col gap-3.5"
       >
-        <div className="grid grid-cols-3 gap-3 max-rail:grid-cols-1">
+        <div className="grid grid-cols-3 gap-3 max-desk:grid-cols-1">
           <label className="field">
             <span className="label">Name</span>
             <input name="name" className="input w-full" autoComplete="off" required />

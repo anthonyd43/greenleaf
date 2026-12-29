@@ -47,11 +47,11 @@ export function SettleRow({
   }
 
   return (
-    <div className="row max-rail:grid max-rail:grid-cols-[36px_auto_1fr_auto] max-rail:gap-y-2.5 max-rail:[grid-template-areas:'av_who_who_amt'_'._badge_act_act']">
-      <Avatar name={name} me={me} className="max-rail:[grid-area:av]" />
-      <div className="grow max-rail:[grid-area:who]">
+    <div className="row max-desk:grid max-desk:grid-cols-[36px_auto_1fr_auto] max-desk:gap-y-2.5 max-desk:[grid-template-areas:'av_who_who_amt'_'._badge_act_act']">
+      <Avatar name={name} me={me} className="max-desk:[grid-area:av]" />
+      <div className="grow max-desk:[grid-area:who]">
         <div className="title">{me ? `${first} (you)` : first}</div>
-        <div className="meta max-rail:whitespace-normal">
+        <div className="meta max-desk:whitespace-normal">
           {me ? (
             'Your share'
           ) : venmoUsername ? (
@@ -59,16 +59,16 @@ export function SettleRow({
           ) : (
             <>
               No Venmo username yet ·{' '}
-              <Link href="/settings" className="link text-xs max-rail:-my-2 max-rail:py-2">Add in Settings</Link>
+              <Link href="/settings" className="link text-xs max-desk:-my-2 max-desk:py-2">Add in Settings</Link>
             </>
           )}
         </div>
       </div>
-      <span className="w-[104px] flex-none max-rail:w-auto max-rail:self-center max-rail:[grid-area:badge]">
+      <span className="w-[104px] flex-none max-desk:w-auto max-desk:self-center max-desk:[grid-area:badge]">
         <Badge variant={PAYMENT_STATE[state].badge}>{PAYMENT_STATE[state].label}</Badge>
       </span>
-      <span className="money min-w-20 text-right max-rail:[grid-area:amt]">{formatCents(amountDueCents)}</span>
-      <div className="flex w-[184px] flex-none justify-end gap-2 max-rail:w-auto max-rail:[grid-area:act]">
+      <span className="money min-w-20 text-right max-desk:[grid-area:amt]">{formatCents(amountDueCents)}</span>
+      <div className="flex w-[184px] flex-none justify-end gap-2 max-desk:w-auto max-desk:[grid-area:act]">
         {state !== 'paid' && !me && venmoHref && (
           <VenmoButton
             href={venmoHref}

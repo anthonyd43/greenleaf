@@ -34,7 +34,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
     <>
       <div className="page-h">
         <div>
-          <Link href="/bills" className="link mb-2 max-rail:min-h-10">
+          <Link href="/bills" className="link mb-2 max-desk:min-h-10">
             <ArrowLeft className="ic s14" />
             Bills
           </Link>
@@ -44,7 +44,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
       </div>
 
       {locked && (
-        <Card className="flex items-center gap-4 max-rail:flex-wrap max-rail:items-start max-rail:gap-3">
+        <Card className="flex items-center gap-4 max-desk:flex-wrap max-desk:items-start max-desk:gap-3">
           <span className="tile">
             <Lock className="ic" aria-hidden="true" />
           </span>
@@ -56,7 +56,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
               The cycle must be reopened to change this bill. Reopening clears paid and requested marks.
             </p>
           </div>
-          <Link href={`/cycles/${cycle.id}`} className="btn glassy max-rail:w-full">
+          <Link href={`/cycles/${cycle.id}`} className="btn glassy max-desk:w-full">
             Go to {cycleShortName(cycle.label)}
             <ArrowRight className="ic s16" />
           </Link>
@@ -67,7 +67,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
         <div className="col">
           {locked ? <BillSummary row={row} /> : <EditBillForm key={row.bill.id} row={row} utilities={options} />}
         </div>
-        <div className="side rail:w-[380px]">
+        <div className="side desk:w-[380px]">
           <SplitPanel data={data} billId={billId} cycleName={name} viewerId={viewer?.housemate?.id} />
         </div>
       </div>

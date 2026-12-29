@@ -46,7 +46,7 @@ export default async function AbsencesPage() {
   }))
 
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 max-rail:gap-4">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 max-desk:gap-4">
       <PageHeader title="Absences" sub="Days away lower your share of electricity, gas and water" />
       <AbsenceCalendar
         housemates={mates.map(m => ({ id: m.id, name: m.name }))}

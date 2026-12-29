@@ -20,7 +20,7 @@ export function HeroCard({
   confirmedCount: number
 }) {
   return (
-    <Card variant="accent" className="flex flex-col gap-4 p-6 max-rail:p-5">
+    <Card variant="accent" className="flex flex-col gap-4 p-6 max-desk:p-5">
       <div className="between">
         <h2 className="t-over">Your share · estimate</h2>
         <Badge variant={CYCLE_STATUS.open.badge}>{CYCLE_STATUS.open.label}</Badge>
@@ -33,7 +33,7 @@ export function HeroCard({
         </p>
       </div>
       <CycleStepper status="open" />
-      <div className="flex items-center justify-between gap-4 border-t border-border-accent pt-4 max-rail:flex-col max-rail:items-stretch">
+      <div className="flex items-center justify-between gap-4 border-t border-border-accent pt-4 max-desk:flex-col max-desk:items-stretch">
         <div>
           <div className="t-cap c-2">Household total</div>
           <div className="money lg">{formatCents(totalCents)}</div>
