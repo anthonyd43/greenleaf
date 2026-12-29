@@ -85,18 +85,6 @@
   --color-status-requested: var(--status-requested);
   --color-status-danger: var(--status-danger);
 
-  --color-page: var(--bg-canvas);
-  --color-sidebar: var(--bg-canvas-2);
-  --color-card: var(--glass-surface);
-  --color-raised: var(--glass-raised);
-  --color-raised-2: var(--glass-raised);
-  --color-line: var(--border-subtle);
-  --color-mint: var(--accent);
-  --color-mint-ink: var(--ink-on-accent);
-  --color-mint-ink-2: var(--ink-on-accent);
-  --color-accent: var(--accent-strong);
-  --color-danger: var(--status-danger);
-
   --font-sans: var(--font);
   --breakpoint-rail: 841px;
 }

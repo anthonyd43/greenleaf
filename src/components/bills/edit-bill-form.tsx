@@ -89,7 +89,7 @@ export function EditBillForm({
             defaultChecked={bill.splitOverride === 'even'}
             className="peer sr-only"
           />
-          <span className="toggle peer-checked:justify-end peer-checked:bg-accent-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mint" />
+          <span className="toggle peer-checked:justify-end peer-checked:bg-accent-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--accent)" />
           Split evenly, ignore absences
         </label>
       </form>
