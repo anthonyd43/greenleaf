@@ -1,115 +1,75 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { updateBill } from '@/lib/actions/bills'
-import { getBill, getCycle, listUtilities } from '@/lib/queries'
+import { ArrowLeft, ArrowRight, Lock } from 'lucide-react'
+import { BillSummary } from '@/components/bills/bill-summary'
+import { EditBillForm } from '@/components/bills/edit-bill-form'
+import { SplitPanel } from '@/components/bills/split-panel'
 import { Card } from '@/components/ui/card'
-import { PageHeader } from '@/components/ui/page-header'
-import { UsagePeriodInput } from '@/components/ui/usage-period-input'
-import { rangeIsCalendarMonth } from '@/lib/usage-period'
-import { fieldClass, labelClass, pillSolid } from '@/components/ui/classes'
+import { labelToMonth } from '@/lib/cycle-month'
+import { formatMonth } from '@/lib/dates'
+import { getBill, getCycleBreakdown, listUtilities } from '@/lib/queries'
+import { CYCLE_STATUS } from '@/lib/status'
+import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditBillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const billId = Number(id)
-  if (!Number.isFinite(billId)) notFound()
+  if (!Number.isInteger(billId)) notFound()
   const row = await getBill(billId)
   if (!row) notFound()
-  const { bill } = row
-  const cycle = await getCycle(bill.cycleId)
-  const utilities = await listUtilities()
-  const defaultMonth =
-    bill.usageStart && bill.usageEnd
-      ? rangeIsCalendarMonth(bill.usageStart, bill.usageEnd) ?? undefined
-      : undefined
+  const [data, utilities, viewer] = await Promise.all([
+    getCycleBreakdown(row.bill.cycleId), listUtilities(), getViewer(),
+  ])
+  if (!data) notFound()
+
+  const { cycle } = data
+  const month = labelToMonth(cycle.label)
+  const cycleName = month ? formatMonth(month) : cycle.label
+  const locked = cycle.status !== 'open'
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Edit bill" sub={cycle?.label} />
+    <>
+      <div className="page-h">
+        <div>
+          <Link href="/bills" className="link mb-2 max-rail:min-h-10">
+            <ArrowLeft className="ic s14" />
+            Bills
+          </Link>
+          <h1 className="t-title">Edit bill</h1>
+          <p className="sub">{row.utility.name} · {cycleName}</p>
+        </div>
+      </div>
 
-      {!cycle || cycle.status !== 'open' ? (
-        <Card>
-          <p className="text-sm text-ink-2">
-            This bill&apos;s cycle is finalized — reopen it to edit.{' '}
-            {cycle && (
-              <Link href={`/cycles/${cycle.id}`} className="text-accent underline">
-                View cycle →
-              </Link>
-            )}
-          </p>
-        </Card>
-      ) : (
-        <Card className="max-w-lg">
-          <form action={updateBill} className="grid grid-cols-2 gap-3">
-            <input type="hidden" name="id" value={bill.id} />
-            <input type="hidden" name="cycleId" value={bill.cycleId} />
-
-            <label className="col-span-2 flex flex-col gap-1">
-              <span className={labelClass}>Utility</span>
-              <select name="utilityId" defaultValue={bill.utilityId} className={fieldClass} required>
-                {utilities.map(u => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className={labelClass}>Amount</span>
-              <input
-                name="amount"
-                defaultValue={(bill.amountCents / 100).toFixed(2)}
-                placeholder="e.g. 42.06"
-                className={fieldClass}
-                required
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className={labelClass}>Payment date</span>
-              <input name="paymentDate" type="date" defaultValue={bill.paymentDate ?? ''} className={fieldClass} />
-            </label>
-
-            <UsagePeriodInput
-              defaultMonth={defaultMonth}
-              defaultStart={bill.usageStart ?? undefined}
-              defaultEnd={bill.usageEnd ?? undefined}
-            />
-
-            <label className="col-span-2 flex flex-col gap-1">
-              <span className={labelClass}>Usage period text</span>
-              <input
-                name="usagePeriodText"
-                defaultValue={bill.usagePeriodText ?? ''}
-                placeholder="Usage period text"
-                className={fieldClass}
-              />
-            </label>
-
-            <label className="col-span-2 flex flex-col gap-1">
-              <span className={labelClass}>Notes</span>
-              <input name="notes" defaultValue={bill.notes ?? ''} placeholder="Notes" className={fieldClass} />
-            </label>
-
-            <label className="col-span-2 flex items-center gap-2 text-sm text-ink-2">
-              <input type="checkbox" name="splitOverride" value="even" defaultChecked={bill.splitOverride === 'even'} />
-              Force even split
-            </label>
-
-            <button className={`col-span-2 ${pillSolid}`}>
-              Save changes
-            </button>
-          </form>
+      {locked && (
+        <Card className="flex items-center gap-4 max-rail:flex-wrap max-rail:items-start max-rail:gap-3">
+          <span className="tile">
+            <Lock className="ic" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="t-card">
+              {cycleName} is {CYCLE_STATUS[cycle.status === 'settled' ? 'settled' : 'finalized'].label.toLowerCase()}, so its bills are locked.
+            </p>
+            <p className="t-sm c-2 mt-1">
+              The cycle must be reopened to change this bill. Reopening clears paid and requested marks.
+            </p>
+          </div>
+          <Link href={`/cycles/${cycle.id}`} className="btn glassy max-rail:min-h-10 max-rail:w-full">
+            Go to {month ? cycleName.split(' ')[0] : 'cycle'}
+            <ArrowRight className="ic s16" />
+          </Link>
         </Card>
       )}
 
-      <p>
-        <Link href="/bills" className="text-[13px] text-ink-2 hover:text-accent transition-colors duration-150">
-          Cancel — back to Bills
-        </Link>
-      </p>
-    </div>
+      <div className="cols">
+        <div className="col">
+          {locked ? <BillSummary row={row} /> : <EditBillForm key={row.bill.id} row={row} utilities={utilities} />}
+        </div>
+        <div className="side rail:w-[380px]">
+          <SplitPanel data={data} billId={billId} cycleName={cycleName} viewerId={viewer?.housemate?.id} />
+        </div>
+      </div>
+    </>
   )
 }
