@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { MonthYearInput } from '@/components/ui/month-year-input'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { createCycle } from '@/lib/actions/bills'
 import { cycleShortName, defaultNewCycleMonth } from '@/lib/cycle-month'
 import { formatMonth } from '@/lib/dates'
@@ -30,10 +31,10 @@ export async function StartCycleCard() {
         <div className="min-w-[260px] flex-1">
           <MonthYearInput name="month" label="Cycle" defaultMonth={month} required />
         </div>
-        <button type="submit" className="btn primary max-rail:w-full">
+        <SubmitButton className="btn primary max-rail:w-full" pendingLabel="Starting…">
           Start cycle
           <ArrowRight className="ic s16" />
-        </button>
+        </SubmitButton>
       </form>
     </Card>
   )
