@@ -2,8 +2,8 @@ import { LoaderCircle } from 'lucide-react'
 
 export default function Loading() {
   return (
-    <div className="relative z-[1] self-center py-16 max-desk:px-4">
-      <div className="glass card mx-auto flex max-w-[460px] items-center justify-center gap-3 p-8" role="status">
+    <div className="page">
+      <div className="card center-card flex-row justify-center" role="status">
         <LoaderCircle className="ic s20 c-accent animate-spin" />
         <span className="t-sm c-2">Loading…</span>
       </div>

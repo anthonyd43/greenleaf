@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/ui/app-nav";
+import { getShellSummary } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
@@ -21,15 +22,24 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  // This lookup reads the database. If it fails, the shell still renders, so the page's
+  // These lookups read the database. If one fails, the shell still renders, so the page's
   // error screen has somewhere to appear.
-  const viewer = session?.user ? await getViewer().catch(() => null) : null;
+  const [viewer, summary] = session?.user
+    ? await Promise.all([getViewer().catch(() => null), getShellSummary().catch(() => null)])
+    : [null, null];
 
   return (
     <html lang="en" className={inter.variable}>
       <body>
         {session?.user ? (
-          <AppShell firstName={viewer?.firstName ?? "Your"} initial={viewer?.initial ?? "?"}>
+          <AppShell
+            user={{
+              name: viewer?.housemate?.name ?? viewer?.firstName ?? "Your account",
+              email: viewer?.email ?? null,
+              initial: viewer?.initial ?? "?",
+            }}
+            summary={summary}
+          >
             {children}
           </AppShell>
         ) : (
