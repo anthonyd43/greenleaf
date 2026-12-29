@@ -49,7 +49,7 @@ export default async function SignIn({
 
   return (
     <main className="grid min-h-dvh grid-cols-[minmax(0,5fr)_minmax(0,7fr)] max-desk:grid-cols-1">
-      <div className="flex flex-col justify-between gap-10 px-16 py-10 max-wide:px-10 max-desk:px-6 max-desk:py-6">
+      <div className="flex flex-col justify-between gap-10 px-16 py-10 max-wide:px-10 max-desk:justify-start max-desk:gap-8 max-desk:px-6 max-desk:py-6">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <LeafLogo size={26} />
           Greenleaf

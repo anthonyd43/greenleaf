@@ -69,7 +69,7 @@ export function BillsCard({
             <Link key={row.bill.id} href={`/bills/${row.bill.id}`} className="row">
               <IconSquare name={row.utility.name} small />
               <span className="grow">
-                <span className="flex items-center gap-2">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="title">{row.utility.name}</span>
                   {row.bill.status === 'draft' && <Badge variant="draft">Draft</Badge>}
                   {isPersonalUtility(row.utility) && <Badge variant="personal">Personal</Badge>}

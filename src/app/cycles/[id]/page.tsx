@@ -85,7 +85,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                   <span className="c-2 num">of {formatCents(collection.dueCents)}</span>
                 </div>
               </div>
-              <dl className="flex flex-wrap gap-6 text-right max-desk:gap-4">
+              <dl className="flex flex-wrap gap-6 text-right max-desk:gap-4 max-desk:text-left">
                 <Figure label="Outstanding" className={collection.dueCents > collection.paidCents ? 'c-warn' : ''}>
                   {formatCents(collection.dueCents - collection.paidCents)}
                 </Figure>

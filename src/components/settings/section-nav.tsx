@@ -21,7 +21,7 @@ export function SectionNav({ sections }: { sections: { id: keyof typeof ICONS; l
           >
             <Icon className="ic" aria-hidden="true" />
             {s.label}
-            {s.count != null && <span className="t-cap c-3 num ml-auto">{s.count}</span>}
+            {s.count != null && <span className="t-cap c-3 num ml-auto max-desk:hidden">{s.count}</span>}
           </a>
         )
       })}

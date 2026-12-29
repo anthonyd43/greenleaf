@@ -107,7 +107,7 @@ export default async function CyclesPage() {
             <span className="flex-1">Cycle</span>
             <span className="hidden w-20 @[640px]:block">Bills</span>
             <span className="hidden w-60 @[640px]:block">Compared to highest</span>
-            <span className="w-24">Status</span>
+            <span className="hidden w-24 @[640px]:block">Status</span>
             <span className="w-20 text-right">Total</span>
             <span className="w-4" />
           </div>
@@ -125,7 +125,7 @@ export default async function CyclesPage() {
                     <i style={{ width: `${Math.round((c.totalCents / maxTotal) * 100)}%` }} />
                   </span>
                 </span>
-                <span className="w-24">
+                <span className="hidden w-24 @[640px]:block">
                   <Badge variant={CYCLE_STATUS.settled.badge}>{CYCLE_STATUS.settled.label}</Badge>
                 </span>
                 <span className="money w-20 text-right">{formatCents(c.totalCents)}</span>

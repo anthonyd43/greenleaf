@@ -44,14 +44,14 @@ export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: stri
             <span className="title">{utility.name}</span>
             {draft && <Badge variant="draft">Draft</Badge>}
           </span>
-          <span className="meta block @[660px]:hidden">{summary}</span>
+          <span className="meta block !whitespace-normal @[660px]:hidden">{summary}</span>
         </span>
         <span className="c-2 num hidden w-[104px] truncate @[660px]:block">{usage}</span>
         <span className="c-2 num hidden w-14 @[660px]:block">{paid}</span>
         <span className="c-2 hidden w-[104px] truncate @[660px]:block">{split}</span>
         <span className="money w-[84px] text-right max-desk:w-auto">{amount}</span>
       </Link>
-      <span className={`flex min-w-[60px] flex-none items-center justify-end gap-1 max-desk:-mr-2 max-desk:gap-0 ${draft ? '' : 'quiet'}`}>
+      <span className={`flex min-w-[60px] flex-none max-desk:min-w-10 items-center justify-end gap-1 max-desk:-mr-2 max-desk:gap-0 ${draft ? '' : 'quiet'}`}>
         {draft && (
           <form action={confirmBill}>
             <input type="hidden" name="id" value={bill.id} />
@@ -61,7 +61,7 @@ export function BillRow({ row, ownerName }: { row: BillRowData; ownerName?: stri
             </button>
           </form>
         )}
-        <Link href={`/bills/${bill.id}`} className="icon-btn max-desk:h-10 max-desk:w-9" aria-label={`Edit ${utility.name}`}>
+        <Link href={`/bills/${bill.id}`} className="icon-btn max-desk:hidden" aria-label={`Edit ${utility.name}`}>
           <Pencil className="ic s14" />
         </Link>
         <ConfirmButton

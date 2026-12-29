@@ -55,7 +55,9 @@ export function HeroCard({
               <>
                 <Arrow className="ic s14" aria-hidden="true" />
                 <span className="num font-medium">{formatCents(Math.abs(delta))}</span>
-                {delta < 0 ? 'less' : 'more'} than {previous.name}
+                <span className="max-desk:sr-only">
+                  {delta < 0 ? 'less' : 'more'} than {previous.name}
+                </span>
               </>
             )}
           </span>
