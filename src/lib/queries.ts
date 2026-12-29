@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { absences, billCycles, bills, housemates, splits, payments, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
-import { deriveUsagePeriod } from '@/lib/usage-period'
+import { withDerivedUsage } from '@/lib/imported-cycles'
 import { shapeUtilityTrends } from '@/lib/trends'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import { summarizePayments, type CollectionSummary } from '@/lib/collection'
@@ -124,12 +124,7 @@ export async function getCycleBreakdown(cycleId: number) {
   // dues like the open path, deriving missing usage dates from each bill's
   // free-text usage period.
   const billTextById = new Map(billRows.map(r => [r.bill.id, r.bill.usagePeriodText]))
-  const estimatedEbs: EngineBill[] = ebs.map(b => {
-    if (b.usageStart != null && b.usageEnd != null) return b
-    const derived = deriveUsagePeriod(billTextById.get(b.id) ?? null, cycle.label)
-    if (!derived) return b
-    return { ...b, usageStart: b.usageStart ?? derived.start, usageEnd: b.usageEnd ?? derived.end }
-  })
+  const estimatedEbs = withDerivedUsage(ebs, billTextById, cycle.label)
   const allAbsences = await db.select().from(absences)
   const estimate = computeCycleSplits(estimatedEbs, mates, allAbsences.map(a => ({
     housemateId: a.housemateId, startDate: a.startDate, endDate: a.endDate,
