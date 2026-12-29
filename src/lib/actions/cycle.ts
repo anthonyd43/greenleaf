@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { db } from '@/db'
 import { absences, billCycles, bills, payments, splits, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
+import { householdChangedSince } from '@/lib/household'
 import { listHousemates } from '@/lib/queries'
 import { cycleStatusFromPayments } from '@/lib/status'
 import { requireUser } from './guard'
@@ -35,6 +36,11 @@ export async function finalizeCycle(formData: FormData) {
   if (bad) throw new Error('a usage-based bill is missing its usage period — fill it in or force even split')
 
   const mates = await listHousemates()
+  // A personal bill is owed by its owner alone, so without them it would be frozen as owed by nobody.
+  const activeIds = new Set(mates.map(h => h.id))
+  if (ebs.some(b => b.ownerId != null && !activeIds.has(b.ownerId))) {
+    throw new Error('a personal bill belongs to someone who is no longer a housemate — delete it or invite them back')
+  }
   const allAbsences = await db.select().from(absences)
   const { splits: computed, dues } = computeCycleSplits(ebs, mates, allAbsences)
 
@@ -66,6 +72,17 @@ export async function reopenCycle(formData: FormData) {
   const cycleId = z.coerce.number().int().positive().parse(formData.get('cycleId'))
   const cycleBills = await db.select().from(bills).where(eq(bills.cycleId, cycleId))
   const cycleBillIds = cycleBills.map(b => b.id)
+  const [frozenPayments, frozenSplits, mates] = await Promise.all([
+    db.select({ housemateId: payments.housemateId }).from(payments).where(eq(payments.cycleId, cycleId)),
+    cycleBillIds.length > 0
+      ? db.select({ housemateId: splits.housemateId }).from(splits).where(inArray(splits.billId, cycleBillIds))
+      : [],
+    listHousemates(),
+  ])
+  const frozenIds = [...frozenPayments, ...frozenSplits].map(r => r.housemateId)
+  if (householdChangedSince(frozenIds, mates.map(h => h.id))) {
+    throw new Error('the household has changed since this cycle was finalized — it cannot be reopened')
+  }
   await db.transaction(async tx => {
     if (cycleBillIds.length > 0) await tx.delete(splits).where(inArray(splits.billId, cycleBillIds))
     await tx.delete(payments).where(eq(payments.cycleId, cycleId))

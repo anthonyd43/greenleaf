@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
 import { cycleName } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
+import { isRetiredUtility } from '@/lib/household'
 import { lastAmountsByUtility } from '@/lib/last-bill'
 import { formatCents } from '@/lib/money'
 import { getOpenCycle, listBills, listCycles, listHousemates, listUtilities } from '@/lib/queries'
@@ -52,6 +53,7 @@ export default async function BillsPage({
   const drafts = openRows.filter(r => r.bill.status === 'draft').length
   const name = cycleName(open.label)
   const status = CYCLE_STATUS[open.status]
+  const activeIds = new Set(mates.map(h => h.id))
 
   return (
     <>
@@ -59,7 +61,7 @@ export default async function BillsPage({
 
       <AddBillForm
         cycle={{ id: open.id, label: open.label }}
-        utilities={utilities.map(u => ({ id: u.id, name: u.name }))}
+        utilities={utilities.filter(u => !isRetiredUtility(u, activeIds)).map(u => ({ id: u.id, name: u.name }))}
         lastAmounts={lastAmountsByUtility(rows.map(r => r.bill), cycles, open.id)}
         defaultOpen={add === '1'}
       >

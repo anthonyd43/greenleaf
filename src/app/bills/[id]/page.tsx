@@ -6,7 +6,8 @@ import { EditBillForm } from '@/components/bills/edit-bill-form'
 import { SplitPanel } from '@/components/bills/split-panel'
 import { Card } from '@/components/ui/card'
 import { cycleName, cycleShortName } from '@/lib/cycle-month'
-import { getBill, getCycleBreakdown, listUtilities } from '@/lib/queries'
+import { isRetiredUtility } from '@/lib/household'
+import { getBill, getCycleBreakdown, listHousemates, listUtilities } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 import { getViewer } from '@/lib/viewer'
 
@@ -18,14 +19,16 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
   if (!Number.isInteger(billId)) notFound()
   const row = await getBill(billId)
   if (!row) notFound()
-  const [data, utilities, viewer] = await Promise.all([
-    getCycleBreakdown(row.bill.cycleId), listUtilities(), getViewer(),
+  const [data, utilities, mates, viewer] = await Promise.all([
+    getCycleBreakdown(row.bill.cycleId), listUtilities(), listHousemates(), getViewer(),
   ])
   if (!data) notFound()
 
   const { cycle } = data
   const name = cycleName(cycle.label)
   const locked = cycle.status !== 'open'
+  const activeIds = new Set(mates.map(h => h.id))
+  const options = utilities.filter(u => u.id === row.bill.utilityId || !isRetiredUtility(u, activeIds))
 
   return (
     <>
@@ -62,7 +65,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
 
       <div className="cols">
         <div className="col">
-          {locked ? <BillSummary row={row} /> : <EditBillForm key={row.bill.id} row={row} utilities={utilities} />}
+          {locked ? <BillSummary row={row} /> : <EditBillForm key={row.bill.id} row={row} utilities={options} />}
         </div>
         <div className="side rail:w-[380px]">
           <SplitPanel data={data} billId={billId} cycleName={name} viewerId={viewer?.housemate?.id} />

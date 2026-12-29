@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { cycleName, cycleShortName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import {
-  getCycleBreakdown, getOpenCycle, getUtilityTrends, listAbsences, listCycles, listPayments,
+  getCycleBreakdown, getOpenCycle, getUtilityTrends, listAbsences, listAllHousemates, listCycles, listPayments,
 } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 import { getViewer } from '@/lib/viewer'
@@ -40,6 +40,8 @@ export default async function Overview() {
   const isOpen = cycle.status === 'open'
   const lastClosed = cycles.find(c => c.status !== 'open')
   const lastPayments = lastClosed ? await listPayments(lastClosed.id) : []
+  // The unpaid card can be for an earlier cycle than the one above, with people who have since left.
+  const everyone = lastClosed ? await listAllHousemates() : []
   const meId = viewer?.housemate?.id
 
   const month = labelToMonth(cycle.label)
@@ -81,7 +83,7 @@ export default async function Overview() {
               cycleId={lastClosed.id}
               cycleName={cycleName(lastClosed.label)}
               payments={lastPayments}
-              housemates={housemates}
+              housemates={everyone}
               meId={meId}
             />
           )}

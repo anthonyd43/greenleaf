@@ -50,6 +50,11 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
   usage-start/end dates for imported bills sitting in still-open cycles, from
   their free-text usage period, so absences prorate them correctly (added in
   Task 7)
+- `npm run freeze:imported` — one-time (idempotent) data fix: stores splits and
+  payments for imported cycles that have none, as the app estimates them today,
+  so inviting or removing a housemate later cannot change them. It only prints
+  what it would store; add `-- --write` to store it. Run it before the
+  household changes.
 
 ## Secrets
 

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { cycleName, daysLeftInMonth, labelToMonth } from '@/lib/cycle-month'
 import { formatCents } from '@/lib/money'
-import { getCycleTotals, listBills, listCycleCollections, listHousemates, listPayments } from '@/lib/queries'
+import { getCycleTotals, listBills, listAllHousemates, listCycleCollections, listPayments } from '@/lib/queries'
 import { CYCLE_STATUS, paymentState } from '@/lib/status'
 import { getViewer } from '@/lib/viewer'
 import type { CollectionSummary } from '@/lib/collection'
@@ -155,7 +155,7 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
 }
 
 async function WhoOwes({ cycleId }: { cycleId: number }) {
-  const [rows, mates, viewer] = await Promise.all([listPayments(cycleId), listHousemates(), getViewer()])
+  const [rows, mates, viewer] = await Promise.all([listPayments(cycleId), listAllHousemates(), getViewer()])
   const meId = viewer?.housemate?.id
   const paid = rows.filter(r => r.paid).length
   const noneSent = rows.every(r => !r.paid && !r.venmoRequested)

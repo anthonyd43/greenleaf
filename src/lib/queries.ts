@@ -1,14 +1,19 @@
-import { desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { absences, billCycles, bills, housemates, splits, payments, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
-import { deriveUsagePeriod } from '@/lib/usage-period'
+import { freezeSkipReason, withDerivedUsage } from '@/lib/imported-cycles'
 import { shapeUtilityTrends } from '@/lib/trends'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import { summarizePayments, type CollectionSummary } from '@/lib/collection'
+import { frozenCycleMembers } from '@/lib/household'
 
 export async function listHousemates() {
   return db.select().from(housemates).where(eq(housemates.isActive, true)).orderBy(housemates.id)
+}
+/** Removed housemates too, for naming the people in past cycles and on utilities. */
+export async function listAllHousemates() {
+  return db.select().from(housemates).orderBy(housemates.id)
 }
 export async function listUtilities() {
   return db.select().from(utilities).orderBy(utilities.id)
@@ -26,10 +31,40 @@ export async function listBills(cycleId?: number) {
   const rows = cycleId ? await q.where(eq(bills.cycleId, cycleId)) : await q
   return rows.sort((a, b) => b.bill.id - a.bill.id)
 }
+/** Personal utilities with a bill in an open cycle, drafts included. Takes a transaction so a removal can check inside it. */
+export async function listOpenPersonalBills(executor: Pick<typeof db, 'select'> = db) {
+  const rows = await executor.select({ ownerId: utilities.ownerId, cycleLabel: billCycles.label }).from(bills)
+    .innerJoin(utilities, eq(bills.utilityId, utilities.id))
+    .innerJoin(billCycles, eq(bills.cycleId, billCycles.id))
+    .where(and(eq(billCycles.status, 'open'), isNotNull(utilities.ownerId)))
+  return rows.flatMap(r => (r.ownerId == null ? [] : [{ ownerId: r.ownerId, cycleLabel: r.cycleLabel }]))
+}
 export async function listAbsences() {
   return db.select({ absence: absences, housemate: housemates }).from(absences)
     .innerJoin(housemates, eq(absences.housemateId, housemates.id))
     .orderBy(desc(absences.startDate))
+}
+/**
+ * Imported cycles nobody has frozen yet: closed, with bills, but no stored splits or payments.
+ * They are re-estimated from today's housemates each time they are shown.
+ */
+export async function listUnfrozenImportedCycles() {
+  const [cycles, billRows, splitRows, paymentRows] = await Promise.all([
+    db.select().from(billCycles).orderBy(billCycles.cycleNumber),
+    db.select({ id: bills.id, cycleId: bills.cycleId, status: bills.status }).from(bills),
+    db.selectDistinct({ billId: splits.billId }).from(splits),
+    db.selectDistinct({ cycleId: payments.cycleId }).from(payments),
+  ])
+  const billsWithSplits = new Set(splitRows.map(s => s.billId))
+  const cyclesWithPayments = new Set(paymentRows.map(p => p.cycleId))
+  return cycles.filter(cycle => {
+    const own = billRows.filter(b => b.cycleId === cycle.id)
+    return freezeSkipReason({
+      status: cycle.status,
+      hasConfirmedBills: own.some(b => b.status === 'confirmed'),
+      hasStoredRows: cyclesWithPayments.has(cycle.id) || own.some(b => billsWithSplits.has(b.id)),
+    }) === null
+  })
 }
 export async function getCycle(cycleId: number) {
   const rows = await db.select().from(billCycles).where(eq(billCycles.id, cycleId))
@@ -100,7 +135,7 @@ export async function getCycleBreakdown(cycleId: number) {
   const pay = await listPayments(cycleId)
   if (frozenSplits.length > 0 || pay.length > 0) {
     return {
-      cycle, billRows, housemates: mates,
+      cycle, billRows, housemates: frozenCycleMembers(await listAllHousemates(), [...pay, ...frozenSplits]),
       splits: frozenSplits.map(s => ({ billId: s.billId, housemateId: s.housemateId, daysPresent: s.daysPresent, amountCents: s.amountCents })),
       dues: pay.map(p => ({ housemateId: p.housemateId, amountDueCents: p.amountDueCents })),
       payments: pay, frozen: true as const, estimated: false as const,
@@ -111,12 +146,7 @@ export async function getCycleBreakdown(cycleId: number) {
   // dues like the open path, deriving missing usage dates from each bill's
   // free-text usage period.
   const billTextById = new Map(billRows.map(r => [r.bill.id, r.bill.usagePeriodText]))
-  const estimatedEbs: EngineBill[] = ebs.map(b => {
-    if (b.usageStart != null && b.usageEnd != null) return b
-    const derived = deriveUsagePeriod(billTextById.get(b.id) ?? null, cycle.label)
-    if (!derived) return b
-    return { ...b, usageStart: b.usageStart ?? derived.start, usageEnd: b.usageEnd ?? derived.end }
-  })
+  const estimatedEbs = withDerivedUsage(ebs, billTextById, cycle.label)
   const allAbsences = await db.select().from(absences)
   const estimate = computeCycleSplits(estimatedEbs, mates, allAbsences.map(a => ({
     housemateId: a.housemateId, startDate: a.startDate, endDate: a.endDate,
