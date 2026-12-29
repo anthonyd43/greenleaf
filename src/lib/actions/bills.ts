@@ -50,6 +50,14 @@ async function assertCycleOpen(cycleId: number) {
   if (rows[0].status !== 'open') throw new Error('cycle is not open — reopen it first')
 }
 
+/** A personal utility whose owner has been removed has nobody to bill. */
+async function assertUtilityBillable(utilityId: number) {
+  const [utility] = await db.select().from(utilities).where(eq(utilities.id, utilityId))
+  if (!utility) throw new Error('utility not found')
+  const activeIds = new Set((await listHousemates()).map(h => h.id))
+  if (isRetiredUtility(utility, activeIds)) throw new Error('this utility belongs to a housemate who has been removed')
+}
+
 export async function createCycle(formData: FormData) {
   await requireUser()
   // A cycle is one calendar month; its label is generated so every label parses the same way.
@@ -82,6 +90,7 @@ export async function createBill(formData: FormData) {
   await requireUser()
   const data = billSchema.parse(Object.fromEntries(formData))
   await assertCycleOpen(data.cycleId)
+  await assertUtilityBillable(data.utilityId)
   const { usageStart, usageEnd } = resolveUsagePeriod(data)
   await db.insert(bills).values({
     utilityId: data.utilityId, cycleId: data.cycleId,
@@ -104,6 +113,7 @@ export async function updateBill(formData: FormData) {
   // could otherwise pair a finalized cycle's billId with an unrelated open cycleId and slip past
   // this guard while mutating a bill whose splits/payments are already frozen.
   await assertCycleOpen(row.cycleId)
+  if (data.utilityId !== row.utilityId) await assertUtilityBillable(data.utilityId)
   const { usageStart, usageEnd } = resolveUsagePeriod(data)
   await db.update(bills).set({
     utilityId: data.utilityId, amountCents: parseAmountToCents(data.amount),
