@@ -62,7 +62,7 @@ export function chargingBreakdown(rows: BillRow[]) {
     metered.push(utility.name)
     hosts.add(host.utility.name)
   }
-  return { insideBill, metered, hosts: [...hosts], onTop, onTopCents }
+  return { insideBill, metered: metered.sort(), hosts: [...hosts], onTop: onTop.sort(), onTopCents }
 }
 
 /** Bills that make finalize refuse: split by days home, but with no dates to count. */

@@ -42,7 +42,7 @@ export async function FinalizeChecklist({ data }: { data: Breakdown }) {
             {WARN}
             <span>
               {utility.name} has no usage period, which blocks finalizing.{' '}
-              <Link href={`/bills/${bill.id}`} className="link text-sm underline max-rail:py-2">
+              <Link href={`/bills/${bill.id}`} className="link text-sm underline max-rail:-my-2.5 max-rail:py-2.5">
                 Add it to the {utility.name} bill
               </Link>
             </span>
@@ -57,7 +57,7 @@ export async function FinalizeChecklist({ data }: { data: Breakdown }) {
             <span>
               {awayList.length > 0 ? `Absences logged: ${awayList.join(', ')}` : `No absences logged for ${short}`}
               {' · '}
-              <Link href="/absences" className="link text-sm max-rail:py-2">Absences</Link>
+              <Link href="/absences" className="link text-sm max-rail:-my-2.5 max-rail:py-2.5">Absences</Link>
             </span>
           </li>
         )}

@@ -122,6 +122,8 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
   const name = cycleName(cycle.label)
   const href = `/cycles/${cycle.cycleId}`
   const percent = collection?.dueCents ? Math.round((collection.paidCents / collection.dueCents) * 100) : 0
+  // An imported cycle has no payment rows, so there is nothing to settle on its page.
+  const action = collection ? 'Settle up' : 'View cycle'
 
   return (
     <section className="glass card flex flex-col gap-3.5" aria-label={`${name}, needs settling`}>
@@ -146,8 +148,8 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
       )}
       <div className="between max-rail:-mb-2 max-rail:flex-col max-rail:items-start max-rail:gap-0.5">
         <span className="t-cap c-2 text-balance">{collection && <WhoOwes cycleId={cycle.cycleId} />}</span>
-        <Link href={href} className="link relative z-10 flex-none max-rail:min-h-10" aria-label={`Settle up ${name}`}>
-          Settle up
+        <Link href={href} className="link relative z-10 flex-none max-rail:min-h-10" aria-label={`${action} ${name}`}>
+          {action}
           <ArrowRight className="ic s14" />
         </Link>
       </div>
@@ -169,5 +171,5 @@ async function WhoOwes({ cycleId }: { cycleId: number }) {
     if (!mate) return []
     return [`${mate.name.split(' ')[0]} ${state === 'requested' ? 'requested' : 'not requested'}`]
   })
-  return [`${paid} of ${rows.length} housemates paid`, ...(noneSent ? ['requests not sent yet'] : owing)].join(' · ')
+  return [`${paid} of ${rows.length} housemates paid`, ...(noneSent ? ['requests not sent yet'] : owing)].join('\u00a0· ')
 }
