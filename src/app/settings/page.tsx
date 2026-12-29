@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { Lock, LogOut } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { AddUtility } from '@/components/settings/add-utility'
 import { InviteCard } from '@/components/settings/invite-card'
@@ -14,7 +14,9 @@ import { signOutAction } from '@/lib/actions/auth'
 import { updateHousemate } from '@/lib/actions/settings'
 import { cycleName } from '@/lib/cycle-month'
 import { isRetiredUtility, removalBlock } from '@/lib/household'
-import { getOpenCycle, listAllHousemates, listHousemates, listOpenPersonalBills, listUtilities } from '@/lib/queries'
+import {
+  getOpenCycle, listAllHousemates, listHousemates, listOpenPersonalBills, listUnfrozenImportedCycles, listUtilities,
+} from '@/lib/queries'
 import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
@@ -26,9 +28,12 @@ const SECTIONS = [
 ]
 
 export default async function SettingsPage() {
-  const [mates, everyone, utils, viewer, openCycle, personalBills] = await Promise.all([
+  const [mates, everyone, utils, viewer, openCycle, personalBills, unfrozen] = await Promise.all([
     listHousemates(), listAllHousemates(), listUtilities(), getViewer(), getOpenCycle(), listOpenPersonalBills(),
+    listUnfrozenImportedCycles(),
   ])
+  // Imported cycles are estimated from whoever is active, so the household stays as it is until they are stored.
+  const householdLocked = unfrozen.length > 0
   const activeIds = new Set(mates.map(m => m.id))
   const openCycleName = openCycle ? cycleName(openCycle.label) : null
   const firstNameOf = (id: number) => everyone.find(m => m.id === id)?.name.split(' ')[0] ?? 'its owner'
@@ -60,7 +65,7 @@ export default async function SettingsPage() {
                   <Avatar name={m.name} me={isViewer} />
                   <h3 className="t-card min-w-0 flex-1 truncate">{first}</h3>
                   <Badge variant={isViewer ? 'open' : 'neutral'}>{isViewer ? 'You' : 'Can sign in'}</Badge>
-                  {block === null && (
+                  {block === null && !householdLocked && (
                     <div className="has-[[data-confirming]]:basis-full">
                       <RemoveHousemate id={m.id} first={first} openCycleName={openCycleName} />
                     </div>
@@ -75,6 +80,11 @@ export default async function SettingsPage() {
                   <label className="field">
                     <span className="label">Email</span>
                     <input name="email" type="email" defaultValue={m.email} className="input w-full" required />
+                    {isViewer && (
+                      <span className="help">
+                        If you change this, sign in again with the new address before saving anything else.
+                      </span>
+                    )}
                   </label>
                   <div className="field">
                     <label className="field">
@@ -85,7 +95,7 @@ export default async function SettingsPage() {
                       <p className="help text-status-unpaid">Add a Venmo username so {first} can be sent payment requests</p>
                     )}
                   </div>
-                  {block === 'personal-bill-open' && billedIn && (
+                  {block === 'personal-bill-open' && billedIn && !householdLocked && (
                     <p className="help">
                       {first} can’t be removed yet: they have a personal bill in {cycleName(billedIn.cycleLabel)}. Finalize
                       that cycle or delete the bill first.
@@ -95,7 +105,18 @@ export default async function SettingsPage() {
               </Card>
             )
           })}
-          <InviteCard openCycleName={openCycleName} />
+          {householdLocked ? (
+            <div className="well col-span-full flex items-start gap-3 px-5 py-3.5 max-rail:p-4" role="note">
+              <Lock className="ic c-3 mt-0.5" />
+              <p className="t-sm c-2 min-w-0 flex-1">
+                Inviting and removing housemates is paused. {unfrozen.length === 1 ? 'One imported cycle is' : `${unfrozen.length} imported cycles are`}{' '}
+                still estimated from today’s housemates, so a change would rewrite {unfrozen.length === 1 ? 'it' : 'them'}. Run{' '}
+                <code className="num">npm run freeze:imported -- --write</code> once to store {unfrozen.length === 1 ? 'it' : 'them'}.
+              </p>
+            </div>
+          ) : (
+            <InviteCard openCycleName={openCycleName} />
+          )}
         </div>
       </section>
 

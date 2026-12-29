@@ -9,7 +9,7 @@ import type { ActionResult } from '@/lib/action-result'
 import { MAX_INTERVAL_MONTHS } from '@/lib/fixed-bills'
 import { removalBlock, resolveInvite, type RemovalBlock } from '@/lib/household'
 import { parseAmountToCents } from '@/lib/money'
-import { listAllHousemates, listHousemates, listOpenPersonalBills } from '@/lib/queries'
+import { listAllHousemates, listHousemates, listOpenPersonalBills, listUnfrozenImportedCycles } from '@/lib/queries'
 import { requireUser } from './guard'
 
 const housemateFields = z.object({
@@ -29,8 +29,13 @@ export async function updateHousemate(formData: FormData) {
   revalidatePath('/settings')
 }
 
+// An imported cycle with nothing stored is estimated from whoever is active, so a change of
+// household would rewrite it. scripts/freeze-imported-cycles.ts stores them once.
+const HISTORY_NOT_FROZEN = 'Imported cycles are still estimates. Freeze them before the household changes.'
+
 export async function inviteHousemate(formData: FormData): Promise<ActionResult> {
   await requireUser()
+  if ((await listUnfrozenImportedCycles()).length > 0) return { ok: false, error: HISTORY_NOT_FROZEN }
   const parsed = housemateFields.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   const { name, email } = parsed.data
@@ -64,6 +69,7 @@ const REMOVAL_REFUSED: Record<RemovalBlock, string> = {
 export async function removeHousemate(formData: FormData) {
   const { housemateId } = await requireUser()
   const id = z.coerce.number().int().positive().parse(formData.get('id'))
+  if ((await listUnfrozenImportedCycles()).length > 0) throw new Error(HISTORY_NOT_FROZEN)
   await db.transaction(async tx => {
     // Locked so two people removing each other cannot leave the household empty.
     const active = await tx.select({ id: housemates.id }).from(housemates).where(eq(housemates.isActive, true)).for('update')

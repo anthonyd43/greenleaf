@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { absences, billCycles, bills, housemates, splits, payments, utilities } from '@/db/schema'
 import { computeCycleSplits, type EngineBill } from '@/lib/split/engine'
-import { withDerivedUsage } from '@/lib/imported-cycles'
+import { freezeSkipReason, withDerivedUsage } from '@/lib/imported-cycles'
 import { shapeUtilityTrends } from '@/lib/trends'
 import { cycleTotalCents } from '@/lib/cycle-total'
 import { summarizePayments, type CollectionSummary } from '@/lib/collection'
@@ -43,6 +43,28 @@ export async function listAbsences() {
   return db.select({ absence: absences, housemate: housemates }).from(absences)
     .innerJoin(housemates, eq(absences.housemateId, housemates.id))
     .orderBy(desc(absences.startDate))
+}
+/**
+ * Imported cycles nobody has frozen yet: closed, with bills, but no stored splits or payments.
+ * They are re-estimated from today's housemates each time they are shown.
+ */
+export async function listUnfrozenImportedCycles() {
+  const [cycles, billRows, splitRows, paymentRows] = await Promise.all([
+    db.select().from(billCycles).orderBy(billCycles.cycleNumber),
+    db.select({ id: bills.id, cycleId: bills.cycleId, status: bills.status }).from(bills),
+    db.selectDistinct({ billId: splits.billId }).from(splits),
+    db.selectDistinct({ cycleId: payments.cycleId }).from(payments),
+  ])
+  const billsWithSplits = new Set(splitRows.map(s => s.billId))
+  const cyclesWithPayments = new Set(paymentRows.map(p => p.cycleId))
+  return cycles.filter(cycle => {
+    const own = billRows.filter(b => b.cycleId === cycle.id)
+    return freezeSkipReason({
+      status: cycle.status,
+      hasConfirmedBills: own.some(b => b.status === 'confirmed'),
+      hasStoredRows: cyclesWithPayments.has(cycle.id) || own.some(b => billsWithSplits.has(b.id)),
+    }) === null
+  })
 }
 export async function getCycle(cycleId: number) {
   const rows = await db.select().from(billCycles).where(eq(billCycles.id, cycleId))
