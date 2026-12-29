@@ -63,12 +63,30 @@ describe('requireUser', () => {
     vi.resetModules()
   })
 
-  test('returns lowercased email when a session exists', async () => {
+  const signedIn = () =>
     vi.doMock('@/auth', () => ({
       auth: vi.fn().mockResolvedValue({ user: { email: 'Foo@Bar.com' } }),
     }))
+
+  test('returns the lowercased email and housemate id of a current housemate', async () => {
+    signedIn()
+    whereMock.mockResolvedValue([{ id: 7, email: 'foo@bar.com', isActive: true }])
     const { requireUser } = await import('@/lib/actions/guard')
-    await expect(requireUser()).resolves.toEqual({ email: 'foo@bar.com' })
+    await expect(requireUser()).resolves.toEqual({ email: 'foo@bar.com', housemateId: 7 })
+  })
+
+  test('refuses a removed housemate who still has a session', async () => {
+    signedIn()
+    whereMock.mockResolvedValue([{ id: 7, email: 'foo@bar.com', isActive: false }])
+    const { requireUser } = await import('@/lib/actions/guard')
+    await expect(requireUser()).rejects.toThrow('unauthorized')
+  })
+
+  test('refuses a session whose email is no longer any housemate\'s', async () => {
+    signedIn()
+    whereMock.mockResolvedValue([])
+    const { requireUser } = await import('@/lib/actions/guard')
+    await expect(requireUser()).rejects.toThrow('unauthorized')
   })
 
   test('throws "unauthorized" when there is no session', async () => {
