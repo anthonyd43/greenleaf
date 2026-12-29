@@ -45,6 +45,11 @@ export function cycleAbbreviation(label: string): string {
   return month ? monthToLabel(month) : label
 }
 
+/** The cycle's name under a chart: 'Dec', or 'Nov–Dec' for a range. A year would not fit twelve across a phone. */
+export function cycleTick(label: string): string {
+  return cycleAbbreviation(label).replace(/\s+\d{4}\b/g, '')
+}
+
 /** 'YYYY-MM' → the label a cycle for that month gets, e.g. '2026-11' → 'Nov 2026'. */
 export function monthToLabel(month: string): string {
   const { year, month: mo } = parseMonth(month)

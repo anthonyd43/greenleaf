@@ -3,15 +3,11 @@
 import { useState } from 'react'
 import type { UtilityTrendData } from '@/lib/trends'
 import { Card } from '@/components/ui/card'
+import { cycleTick } from '@/lib/cycle-month'
 import { formatCents } from '@/lib/money'
 
 const W = 1000, H = 220
 const X0 = 14, X1 = 986, Y0 = 24, Y1 = 196
-
-/** 'July 2026' → 'Jul' */
-function shortLabel(label: string) {
-  return label.split(' ')[0].slice(0, 3)
-}
 
 export function UtilityTrends({ data }: { data: UtilityTrendData }) {
   const utilities = Object.keys(data.series).filter(k => k !== 'All')
@@ -159,7 +155,7 @@ export function UtilityTrends({ data }: { data: UtilityTrendData }) {
 
       <div className="c-3 flex justify-between px-1.5 text-[11px] leading-[14px]">
         {labels.map(c => (
-          <span key={c.cycleId}>{shortLabel(c.label)}</span>
+          <span key={c.cycleId}>{cycleTick(c.label)}</span>
         ))}
       </div>
 
