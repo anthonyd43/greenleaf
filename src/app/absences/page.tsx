@@ -3,7 +3,7 @@ import { TripList, type Trip } from '@/components/absences/trip-list'
 import { PageHeader } from '@/components/ui/page-header'
 import { labelToMonth } from '@/lib/cycle-month'
 import { formatMonth, formatRange } from '@/lib/dates'
-import { getOpenCycle, listAbsences, listCycles, listHousemates } from '@/lib/queries'
+import { getOpenCycle, listAbsences, listCycleCollections, listCycles, listHousemates } from '@/lib/queries'
 import { inclusiveDays } from '@/lib/split/engine'
 import { getViewer } from '@/lib/viewer'
 
@@ -17,16 +17,18 @@ function tripDates(start: string, end: string): string {
 }
 
 export default async function AbsencesPage() {
-  const [rows, mates, cycles, openCycle, viewer] = await Promise.all([
+  const [rows, mates, cycles, collections, openCycle, viewer] = await Promise.all([
     listAbsences(),
     listHousemates(),
     listCycles(),
+    listCycleCollections(),
     getOpenCycle(),
     getViewer(),
   ])
 
+  // Finalizing creates the payment rows. An imported cycle has none, so a trip still changes its estimate.
   const lockedMonths = cycles
-    .filter(c => c.status !== 'open')
+    .filter(c => collections.has(c.id))
     .map(c => labelToMonth(c.label))
     .filter(month => month != null)
     .sort()
