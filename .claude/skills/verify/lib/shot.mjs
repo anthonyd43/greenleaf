@@ -2,7 +2,7 @@
 // Saves a full-page PNG of one signed-in page, using a throwaway headless Chrome profile.
 // Called by `greenleaf-verify shot`; not meant to be run by hand.
 //
-//   VERIFY_COOKIE='name=value' node shot.mjs <url> <out.png> [width]
+//   VERIFY_COOKIE='name=value' node shot.mjs <url> <out.png> [width] [light|dark]
 //
 // No dependencies: Chrome's DevTools protocol over Node's built-in WebSocket.
 import { spawn } from 'node:child_process'
@@ -10,10 +10,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const [url, out, width = '1280'] = process.argv.slice(2)
+const [url, out, width = '1280', scheme = 'light'] = process.argv.slice(2)
 const cookie = process.env.VERIFY_COOKIE ?? ''
 if (!url || !out || !cookie.includes('=')) {
-  console.error('usage: VERIFY_COOKIE=name=value node shot.mjs <url> <out.png> [width]')
+  console.error('usage: VERIFY_COOKIE=name=value node shot.mjs <url> <out.png> [width] [light|dark]')
+  process.exit(2)
+}
+if (scheme !== 'light' && scheme !== 'dark') {
+  console.error('refusing: the colour scheme is light or dark')
   process.exit(2)
 }
 if (!/^http:\/\/127\.0\.0\.1:\d+\//.test(url)) {
@@ -91,6 +95,8 @@ try {
   await send('Emulation.setDeviceMetricsOverride', {
     width: Number(width), height: 900, deviceScaleFactor: 1, mobile: Number(width) < 768,
   }, sessionId)
+  // The app follows the system's colour scheme, so name it here or the picture depends on this machine.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId)
   await send('Page.enable', {}, sessionId)
   const loaded = once('Page.loadEventFired')
   await send('Page.navigate', { url }, sessionId)
@@ -103,7 +109,7 @@ try {
     clip: { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 },
   }, sessionId)
   writeFileSync(out, Buffer.from(data, 'base64'))
-  console.log(`saved ${out} (${Math.round(cssContentSize.width)}x${Math.round(cssContentSize.height)}, landed on ${result.value})`)
+  console.log(`saved ${out} (${Math.round(cssContentSize.width)}x${Math.round(cssContentSize.height)}, ${scheme}, landed on ${result.value})`)
   finish(0)
 } catch (e) {
   finish(1, `shot failed: ${e.message}`)

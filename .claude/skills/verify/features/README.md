@@ -7,7 +7,8 @@ This directory is the maintained source for verifying the user-facing behavior o
 - `V=.claude/skills/verify/bin/greenleaf-verify`, run from the repo root.
 - `$V up` has run and the app is serving at `http://127.0.0.1:3210`.
 - `$V doctor` prints `DRIVABLE http://127.0.0.1:3210`.
-- The browser tab is signed in as Maya (`$V cookie --js`, run in the page) and `/` shows the heading `Hello, Maya`.
+- The browser tab is signed in as Maya (`$V cookie --js`, run in the page): `/` shows the heading `December 2026` and the sidebar shows `Maya Okafor`.
+- The browser tab is at desktop width, 841px or more. The recipes were recorded at 1280px (`resize_window` to 1280 by 900); put the width back when you finish.
 - The data is the seeded baseline described in `../SKILL.md`. Run `$V reset` to get back to it.
 - Never drive an instance that `doctor` did not call drivable, and never the app on port 3000.
 
@@ -21,6 +22,9 @@ For an exact replay of the recorded numbers, pin the month: `VERIFY_MONTH=2026-1
 ## Driving conventions
 
 - Browser steps name a control by role and accessible name. `find` that name, click the returned ref, then read the page.
+- A control's accessible name can be longer than its visible text: the link shown as `Settle up` is named `Settle up November`. The recipes give the accessible name and add the visible text where it differs.
+- `find` and `read_page` also return controls that are hidden at the current width (the phone top bar, the tab bar, the phone `Add bill` button). When a name matches twice, pick by region, `href` or `type`.
+- Refs do not survive a navigation or a save that re-renders the page. `find` again after each.
 - Type into text fields by clicking them and typing. Set date fields and selects with `form_input`.
 - Terminal steps are literal `$V` commands.
 - After a click that saves, wait for the named result text before reading. First visits to a route compile for a few seconds in dev mode.
@@ -53,4 +57,4 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Absences](./absences.md) covers logging days away on the calendar, the days-home tally, and trips.
 - [Household settings](./settings.md) covers housemate details, inviting and removing housemates, utilities, and sign out.
 
-Not mapped yet: the trend chart controls on Overview, the sign-in page and its error states, the narrow (phone) layout, and the paused state of inviting and removing housemates that exists only with imported cycles.
+Not mapped yet: the `Household spending` card on Overview, the sign-in page and its error states, the narrow (phone) layout below 841px, the dark colour scheme beyond `shot --scheme dark`, and the paused state of inviting and removing housemates that exists only with imported cycles.
