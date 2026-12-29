@@ -23,3 +23,11 @@ export function paymentState(row: { paid: boolean; venmoRequested: boolean }): P
   if (row.paid) return 'paid'
   return row.venmoRequested ? 'requested' : 'unpaid'
 }
+
+/** Where a finalized cycle stands, given its payment rows. A paid row needs no request. */
+export function cycleStatusFromPayments(
+  rows: readonly { paid: boolean; venmoRequested: boolean }[],
+): Exclude<CycleStatus, 'open'> {
+  if (rows.every(row => row.paid)) return 'settled'
+  return rows.every(row => row.paid || row.venmoRequested) ? 'requested' : 'finalized'
+}
