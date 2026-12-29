@@ -20,7 +20,6 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** Mon-first grid of ISO days for `month`, with `null` for the blanks around it. */
 function buildGrid(month: string): (string | null)[] {
   const [y, m] = month.split('-').map(Number)
   const leadBlanks = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7
@@ -32,13 +31,11 @@ function buildGrid(month: string): (string | null)[] {
   return cells
 }
 
-/** Today from the viewer's local clock: a UI default, not date maths on stored data. */
 function localToday(): string {
   const now = new Date()
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
 }
 
-/** 'Saturday, December 12' */
 function spokenDay(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
     weekday: 'long',
@@ -70,7 +67,6 @@ function MonthGrid({
   month: string
   ranges: AbsRange[]
   onDirtyChange: (dirty: boolean) => void
-  /** Rendered between the days and the save footer. */
   children: React.ReactNode
 }) {
   const today = localToday()
@@ -189,7 +185,6 @@ function RangeForm({
   housemateId: number
   firstName: string
   blocked: boolean
-  /** Held by the caller, so that it survives the remount that follows a save. */
   open: boolean
   onToggle: () => void
 }) {
@@ -249,11 +244,8 @@ export function AbsenceCalendar({
 }: {
   housemates: Housemate[]
   absences: Absence[]
-  /** The signed-in housemate, selected to begin with. */
   viewerId: number | null
-  /** The open cycle's month, 'YYYY-MM'. */
   cycleMonth: string | null
-  /** Sits under the days-home summary in the side column. */
   children: React.ReactNode
 }) {
   const [housemateId, setHousemateId] = useState(viewerId ?? housemates[0]?.id ?? null)
@@ -264,7 +256,6 @@ export function AbsenceCalendar({
   const ranges = useMemo(() => absences.filter(a => a.housemateId === housemateId), [absences, housemateId])
   const selected = housemates.find(h => h.id === housemateId)
   const firstName = selected?.name.split(' ')[0] ?? ''
-  // Remounting drops the tapped days, which is right once the saved data or the view changes.
   const gridKey = [housemateId, month, ...ranges.map(r => `${r.id}:${r.startDate}:${r.endDate}`)].join('|')
 
   return (

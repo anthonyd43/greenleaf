@@ -3,7 +3,6 @@ import { formatDayWithYear, formatRange } from '@/lib/dates'
 import { formatCents } from '@/lib/money'
 import type { getBill } from '@/lib/queries'
 
-/** A bill in a cycle that is no longer open: every field as text, nothing to change. */
 export function BillSummary({ row: { bill, utility } }: { row: NonNullable<Awaited<ReturnType<typeof getBill>>> }) {
   const period = bill.usageStart ? formatRange(bill.usageStart, bill.usageEnd) : null
   const method = (bill.splitOverride ?? utility.splitMethod) === 'even' ? 'Evenly' : 'By days home'

@@ -11,7 +11,6 @@ export type BadgeVariant =
   | 'neutral'
   | 'draft'
   | 'personal'
-  /** Legacy name for 'unpaid', until the old cycle page is rebuilt. */
   | 'pending'
 
 const VARIANTS: Record<BadgeVariant, { className: string; icon?: LucideIcon }> = {

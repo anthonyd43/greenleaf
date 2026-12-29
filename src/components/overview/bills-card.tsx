@@ -34,7 +34,6 @@ export function BillsCard({
   rows: BillRow[]
   housemates: { id: number; name: string }[]
 }) {
-  // Shared bills first, largest first; personal bills close the list.
   const ordered = [...rows].sort(
     (a, b) =>
       Number(isPersonalUtility(a.utility)) - Number(isPersonalUtility(b.utility)) ||

@@ -2,7 +2,6 @@ import { Fragment } from 'react'
 import { Check } from 'lucide-react'
 import { CYCLE_STATUS, CYCLE_STEPS, type CycleStatus } from '@/lib/status'
 
-/** The four stages of a cycle. Phones label only the current one. */
 export function CycleStepper({ status }: { status: CycleStatus }) {
   const current = CYCLE_STATUS[status].step
   return (

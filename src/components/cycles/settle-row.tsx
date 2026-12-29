@@ -24,7 +24,6 @@ export function SettleRow({
 }: {
   paymentId: number
   name: string
-  /** The signed-in housemate's own row: never a request. */
   me: boolean
   amountDueCents: number
   paid: boolean

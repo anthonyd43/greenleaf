@@ -3,7 +3,6 @@
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle } from 'lucide-react'
 
-/** Submit button that cannot be pressed twice while finalize runs. */
 export function FinalizeButton({ blocked, children }: { blocked: boolean; children: React.ReactNode }) {
   const { pending } = useFormStatus()
   return (

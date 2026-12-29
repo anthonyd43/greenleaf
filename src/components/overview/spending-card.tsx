@@ -13,7 +13,6 @@ const BAR_COLORS = [
   'bg-ink-3',
 ]
 
-/** Why personal bills are missing from the bars. null when the cycle has none. */
 function personalNote(confirmed: BillRow[]) {
   const personal = confirmed.filter(r => isPersonalUtility(r.utility))
   if (personal.length === 0) return null

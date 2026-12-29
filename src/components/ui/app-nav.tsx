@@ -28,7 +28,6 @@ function NavItems({ pathname }: { pathname: string }) {
   })
 }
 
-/** Rail on desktop, top bar and tab bar on phones, around the page. */
 export function AppShell({
   firstName,
   initial,
@@ -39,7 +38,6 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  // The sign-in page is full screen, even for someone who already has a session.
   if (pathname === '/signin') return children
 
   const account = (

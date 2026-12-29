@@ -8,9 +8,7 @@ import { formatMonth } from '@/lib/dates'
 import { listCycles } from '@/lib/queries'
 import { CYCLE_STATUS } from '@/lib/status'
 
-/** The next step when no cycle is open. Render it only then. */
 export async function StartCycleCard() {
-  // Newest first.
   const [latest] = await listCycles()
   const month = defaultNewCycleMonth(latest?.label, new Date().toISOString().slice(0, 10))
   const latestMonth = latest ? labelToMonth(latest.label) : null

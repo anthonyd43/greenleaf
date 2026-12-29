@@ -12,7 +12,6 @@ export function DaysHome({
   viewerId,
 }: {
   month: string
-  /** The shown month is the open cycle's month. */
   isCycleMonth: boolean
   housemates: { id: number; name: string }[]
   absences: (AbsRange & { housemateId: number })[]

@@ -10,7 +10,6 @@ import { chargingBreakdown, joinNames } from '@/components/cycles/facts'
 
 type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>
 
-/** Every bill's share per housemate: a table on desktop, one card per housemate on a phone. */
 export function Splits({ data, meId, note }: { data: Breakdown; meId: number | undefined; note: string }) {
   const { billRows, housemates, splits, dues } = data
   const confirmed = billRows.filter(r => r.bill.status === 'confirmed').reverse()
@@ -21,8 +20,6 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
     splits.find(s => s.billId === billId && s.housemateId === housemateId)
   const due = (housemateId: number) => dues.find(d => d.housemateId === housemateId)?.amountDueCents ?? 0
 
-  // Days home only matter on bills split by them. When every such bill agrees for a housemate it is
-  // said once beside their name; otherwise beside each share.
   const daysHome = (billId: number, housemateId: number) => {
     const present = share(billId, housemateId)?.daysPresent
     if (present == null) return null
@@ -150,11 +147,9 @@ export function Splits({ data, meId, note }: { data: Breakdown; meId: number | u
   )
 }
 
-/** How the dues relate to the household total, in plain words. */
 function explain({ billRows, dues }: Breakdown): string {
   const { metered, hosts, onTop, onTopCents } = chargingBreakdown(billRows)
   const duesTotal = dues.reduce((a, d) => a + d.amountDueCents, 0)
-  // Shares are rounded up, so dues can come to a few cents more than the bills.
   const roundedUp = duesTotal - cycleTotalCents(billRows) - onTopCents
   const lines: string[] = []
   if (metered.length > 0) {

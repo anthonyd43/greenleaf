@@ -9,7 +9,6 @@ import { getViewer } from '@/lib/viewer'
 
 export const dynamic = 'force-dynamic'
 
-/** Trip dates, naming the year only when it is not this one. */
 function tripDates(start: string, end: string): string {
   const range = formatRange(start, end)
   const year = start.slice(0, 4)

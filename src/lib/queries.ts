@@ -49,7 +49,6 @@ export async function listPayments(cycleId: number) {
   return db.select().from(payments).where(eq(payments.cycleId, cycleId)).orderBy(payments.housemateId)
 }
 
-/** Payment progress by cycle id. Cycles with no payment rows have no entry. */
 export async function listCycleCollections(): Promise<Map<number, CollectionSummary>> {
   const rows = await db.select().from(payments)
   const byCycle = new Map<number, typeof rows>()

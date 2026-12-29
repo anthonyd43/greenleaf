@@ -10,7 +10,6 @@ export function VenmoButton({
   href: string
   onTapAction: () => Promise<void>
   className: string
-  /** Accessible name. */
   label: string
   children: React.ReactNode
 }) {

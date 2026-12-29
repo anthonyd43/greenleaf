@@ -9,7 +9,6 @@ import { inclusiveDays } from '@/lib/split/engine'
 
 type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>
 
-/** Explains one bill's share of the cycle's splits, as the app already computed them. */
 export function SplitPanel({
   data: { cycle, billRows, housemates, splits, estimated },
   billId,
@@ -52,8 +51,6 @@ export function SplitPanel({
   const own = splits.filter(s => s.billId === billId && (!personal || s.housemateId === utility.ownerId))
   const sharesTotal = own.reduce((a, s) => a + s.amountCents, 0)
 
-  // Personal charging is metered inside another utility's bill and taken out before that bill is
-  // split. Only one bill of the utility carries it, and that one's shares come to less than it.
   const charges = billRows.filter(
     r => r.bill.status === 'confirmed' && r.utility.ownerId != null && r.utility.deductFromUtilityId === bill.utilityId,
   ).reverse()

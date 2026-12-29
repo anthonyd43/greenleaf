@@ -23,7 +23,6 @@ function note(state: PaymentState, mate: Mate | undefined, isMe: boolean) {
   return mate && !mate.venmoUsername ? 'No Venmo username' : 'Not requested yet'
 }
 
-/** Dues still open on the last cycle that left 'open'. Renders nothing once every row is paid. */
 export function ToCollectCard({
   cycleId,
   cycleName,

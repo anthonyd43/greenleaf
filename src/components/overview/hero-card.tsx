@@ -14,7 +14,6 @@ export function HeroCard({
   confirmedCount,
 }: {
   cycleId: number
-  /** null when the signed-in account is not a housemate. */
   shareCents: number | null
   totalCents: number
   billCount: number

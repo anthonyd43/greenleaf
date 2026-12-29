@@ -4,10 +4,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle } from 'lucide-react'
 
-/**
- * A destructive server action behind an inline "are you sure". Inside a `.row`, the question
- * takes over the whole row; anywhere else it replaces the trigger where it stands.
- */
 export function ConfirmButton({
   action,
   fields,
@@ -19,15 +15,12 @@ export function ConfirmButton({
   children,
 }: {
   action: (formData: FormData) => void | Promise<void>
-  /** Submitted to the action as hidden inputs. */
   fields: Record<string, string | number>
   message: React.ReactNode
   confirmLabel: string
   cancelLabel?: string
   triggerClassName?: string
-  /** Accessible name for a trigger that is only an icon. */
   triggerLabel?: string
-  /** Trigger content. */
   children: React.ReactNode
 }) {
   const [asking, setAsking] = useState(false)
@@ -88,7 +81,6 @@ function Answers({
   const { pending } = useFormStatus()
   return (
     <span className="flex gap-2">
-      {/* Focus lands on the safe answer. */}
       <button type="button" autoFocus className="btn glassy sm" disabled={pending} onClick={onCancel}>
         {cancelLabel}
       </button>

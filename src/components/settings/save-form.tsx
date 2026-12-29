@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { SubmitButton } from '@/components/ui/submit-button'
 
-/** A form whose Save button shows it is working, then says "Saved" until the next edit. */
 export function SaveForm({
   action,
   saveLabel,
@@ -13,9 +12,7 @@ export function SaveForm({
   children,
 }: {
   action: (formData: FormData) => Promise<void>
-  /** Accessible name for the Save button, e.g. "Save Maya's details". */
   saveLabel: string
-  /** Sits beside Save. */
   secondary?: React.ReactNode
   className?: string
   children: React.ReactNode

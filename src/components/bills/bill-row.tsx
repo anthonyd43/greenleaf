@@ -11,7 +11,6 @@ import type { listBills } from '@/lib/queries'
 
 type BillRowData = Awaited<ReturnType<typeof listBills>>[number]
 
-/** What the bill covers, who owes it if it is personal, and when it was paid. */
 function describe({ bill, utility }: BillRowData, ownerName: string | undefined): string {
   const draft = bill.status === 'draft' ? 'Draft' : null
   if (isPersonalUtility(utility)) {

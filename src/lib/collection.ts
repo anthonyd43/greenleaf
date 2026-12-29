@@ -9,7 +9,6 @@ export type CollectionSummary = {
   unpaidCount: number
 }
 
-/** Progress over a cycle's payment rows. Every row counts, including the signed-in housemate's. */
 export function summarizePayments(
   rows: readonly { amountDueCents: number; paid: boolean; venmoRequested: boolean }[],
 ): CollectionSummary {

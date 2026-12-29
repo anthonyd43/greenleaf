@@ -14,14 +14,12 @@ export type Trip = {
   days: number
   dates: string
   note: string | null
-  /** Months this trip touches whose cycle is no longer open, e.g. ['November']. */
   lockedMonths: string[]
 }
 
 export function TripList({ trips }: { trips: Trip[] }) {
   const [picked, setPicked] = useState<number | null>(null)
   const travellers = [...new Map(trips.map(t => [t.housemateId, t.name]))].sort(([a], [b]) => a - b)
-  // Deleting someone's last trip removes their chip, so fall back to everyone.
   const filter = travellers.some(([id]) => id === picked) ? picked : null
   const shown = filter == null ? trips : trips.filter(t => t.housemateId === filter)
 

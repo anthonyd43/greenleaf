@@ -94,7 +94,6 @@ export function EditBillForm({
         </label>
       </form>
 
-      {/* A row, so the delete question takes over the whole footer. */}
       <div className="row card-f max-rail:flex-col-reverse max-rail:items-stretch">
         <ConfirmButton
           action={deleteBillAndLeave}

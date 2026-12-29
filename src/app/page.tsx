@@ -31,7 +31,6 @@ export default async function Overview() {
   ])
   const title = viewer ? `Hello, ${viewer.firstName}` : 'Hello'
 
-  // Newest first, so this is the open cycle or else the last one that ran.
   const current = open ?? cycles[0]
   const data = current ? await getCycleBreakdown(current.id) : null
   if (!data) {

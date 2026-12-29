@@ -4,7 +4,6 @@ import type { cycleStatusEnum } from '@/db/schema'
 export type CycleStatus = (typeof cycleStatusEnum.enumValues)[number]
 export type PaymentState = 'paid' | 'requested' | 'unpaid'
 
-/** In stage order: a cycle's `step` is its index here. */
 export const CYCLE_STEPS = ['open', 'finalized', 'requested', 'settled'] as const satisfies readonly CycleStatus[]
 
 export const CYCLE_STATUS: Record<CycleStatus, { label: string; badge: BadgeVariant; step: number }> = {

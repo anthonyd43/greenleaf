@@ -7,7 +7,6 @@ export function Avatar({
   className,
 }: {
   name: string
-  /** The signed-in housemate. */
   me?: boolean
   size?: number
   className?: string

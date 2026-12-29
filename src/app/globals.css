@@ -1,37 +1,30 @@
 @import "tailwindcss";
 
-/* Liquid glass design language. Token names match the Figma variables' web code syntax. */
 :root {
   /* The app is dark-only: tell the browser so native controls (date-picker icon,
      select menus, number spinners, checkboxes, scrollbars) are drawn for a dark page. */
   color-scheme: dark;
-  /* canvas */
   --bg-canvas: #07100c;
   --bg-canvas-2: #10221b;
-  /* glass fills */
   --glass-surface: rgba(255, 255, 255, 0.07);
   --glass-raised: rgba(255, 255, 255, 0.11);
   --glass-strong: rgba(255, 255, 255, 0.17);
   --glass-well: rgba(7, 16, 12, 0.34);
   --glass-scrim: rgba(7, 16, 12, 0.55);
   --glass-accent: rgba(164, 192, 127, 0.2);
-  /* accent */
   --accent: #d6e5c8;
   --accent-strong: #a4c07f;
   --accent-deep: #7d9a58;
-  /* borders */
   --border-glass: rgba(255, 255, 255, 0.16);
   --border-highlight: rgba(255, 255, 255, 0.45);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-accent: rgba(214, 229, 200, 0.55);
-  /* text + icons */
   --ink: #f4f7f2;
   --ink-2: #c6d0c4;
   --ink-3: #94a396;
   --ink-accent: #d6e5c8;
   --ink-link: #b9d494;
   --ink-on-accent: #1b2410;
-  /* status (always paired with a label, never colour alone) */
   --status-paid: #b7e08a;
   --status-paid-bg: rgba(183, 224, 138, 0.16);
   --status-unpaid: #f2c26b;
@@ -42,7 +35,6 @@
   --status-danger-bg: rgba(240, 154, 154, 0.14);
   --status-neutral: #c6d0c4;
   --status-neutral-bg: rgba(255, 255, 255, 0.09);
-  /* shape, space, blur */
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -93,7 +85,6 @@
   --color-status-requested: var(--status-requested);
   --color-status-danger: var(--status-danger);
 
-  /* Legacy names, each mapped to the nearest glass token. */
   --color-page: var(--bg-canvas);
   --color-sidebar: var(--bg-canvas-2);
   --color-card: var(--glass-surface);
@@ -150,7 +141,6 @@
 }
 
 @layer components {
-  /* ── Backdrop: soft colour fields the glass blurs and refracts ── */
   .backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(160deg, #0b1712 0%, #07100c 45%, #0a1518 100%); }
   .orb { position: absolute; border-radius: 50%; filter: blur(90px); }
   .orb.sage { width: 620px; height: 620px; left: -160px; top: -200px; background: rgba(164, 192, 127, 0.42); }
@@ -159,7 +149,6 @@
   .orb.indigo { width: 640px; height: 640px; left: 8%; top: 980px; background: rgba(75, 95, 168, 0.3); }
   .orb.sage2 { width: 520px; height: 520px; right: 4%; top: 1500px; background: rgba(125, 154, 88, 0.3); }
 
-  /* ── Glass surfaces ── */
   .glass {
     position: relative;
     background: var(--glass-surface);
@@ -183,7 +172,6 @@
   .card-f { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
   .well { background: var(--glass-well); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
 
-  /* ── Type ── */
   .t-hero { font-size: 48px; line-height: 52px; font-weight: 700; letter-spacing: -0.02em; }
   .t-title { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em; }
   .t-section { font-size: 18px; line-height: 24px; font-weight: 600; }
@@ -201,7 +189,6 @@
   .money.hero { font-size: 48px; line-height: 52px; font-weight: 700; letter-spacing: -0.02em; }
   .num { font-variant-numeric: tabular-nums; }
 
-  /* ── Icons: size a lucide icon with className="ic s16" ── */
   .ic { display: inline-flex; width: 18px; height: 18px; flex: none; }
   .ic svg { width: 100%; height: 100%; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .ic.s12 { width: 12px; height: 12px; }
@@ -209,7 +196,6 @@
   .ic.s16 { width: 16px; height: 16px; }
   .ic.s20 { width: 20px; height: 20px; }
 
-  /* ── Buttons ── */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     padding: 10px 20px; border-radius: var(--radius-full);
@@ -230,7 +216,6 @@
   .icon-btn:hover { background: var(--glass-raised); color: var(--ink); }
   .icon-btn.danger:hover { background: var(--status-danger-bg); color: var(--status-danger); }
 
-  /* ── Badges ── */
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; }
   .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .badge.has-ic::before { display: none; }
@@ -242,13 +227,11 @@
   .badge.unpaid { color: var(--status-unpaid); background: var(--status-unpaid-bg); }
   .badge.personal { color: var(--ink-2); background: var(--glass-surface); border-color: var(--border-glass); }
 
-  /* ── Avatar, icon tile ── */
   .avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--glass-strong); border: 1px solid var(--border-glass); color: var(--ink-accent); font-size: 14px; font-weight: 500; }
   .avatar.me { background: var(--accent); border-color: transparent; color: var(--ink-on-accent); }
   .avatar.sm { width: 28px; height: 28px; font-size: 12px; }
   .tile { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-md); background: var(--glass-raised); border: 1px solid var(--border-subtle); color: var(--ink-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
 
-  /* ── Chips, segmented, toggle ── */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-full); background: var(--glass-surface); border: 1px solid var(--border-glass); color: var(--ink-2); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
   .chip.on { background: var(--accent); border-color: transparent; color: var(--ink-on-accent); box-shadow: 0 8px 24px rgba(164, 192, 127, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
@@ -259,7 +242,6 @@
   .toggle::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
   .toggle.on { background: var(--accent-strong); justify-content: flex-end; }
 
-  /* ── Fields ── */
   .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .field > label, .field > .label { font-size: 12px; line-height: 16px; color: var(--ink-2); }
   .input { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--glass-well); border: 1px solid var(--border-glass); color: var(--ink); font-size: 14px; line-height: 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
@@ -275,14 +257,12 @@
   .month-year { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
   .usage-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 
-  /* ── Lists and tables ── */
   .rows > * + * { border-top: 1px solid var(--border-subtle); }
   .row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); min-width: 0; }
   .row .grow { flex: 1; min-width: 0; }
   .row .title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .meta { font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   a.row:hover, .row.hover:hover { background: rgba(255, 255, 255, 0.04); }
-  /* A ConfirmButton inside a row takes over the whole row while it asks. */
   .row:has([data-confirming]) { position: relative; background: var(--status-danger-bg); }
   .row:has([data-confirming]) *:not([data-confirming], [data-confirming] *, :has([data-confirming])) { visibility: hidden; }
   .row [data-confirming] { position: absolute; inset: 0; flex-wrap: nowrap; padding: 0 var(--space-5); }
@@ -294,7 +274,6 @@
   .bar { height: 8px; border-radius: var(--radius-full); background: var(--glass-well); overflow: hidden; }
   .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent-strong); }
 
-  /* ── Cycle stage stepper: Open → Finalized → Requested → Settled ── */
   .stepper { display: flex; align-items: center; gap: 8px; }
   .step { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
   .step .dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border-glass); display: inline-flex; align-items: center; justify-content: center; }
@@ -303,13 +282,11 @@
   .step.now { color: var(--ink); }
   .step.now .dot { background: var(--accent); border-color: transparent; box-shadow: 0 0 0 4px rgba(214, 229, 200, 0.2); }
   .stepper .line { flex: 1; min-width: 12px; height: 1.5px; background: var(--border-glass); }
-  /* On tinted glass the faint ink is too weak: step labels, placeholders and helper text move up one level. */
   .glass.accent .step { color: var(--ink-2); }
   .glass.accent .step.now { color: var(--ink); }
   .glass.accent .help, .glass.accent .input .ph, .glass.accent .t-over, .glass.accent .c-3 { color: var(--ink-2); }
   .glass.accent ::placeholder { color: var(--ink-2); }
 
-  /* ── App shell ── */
   .app { position: relative; z-index: 1; display: flex; gap: var(--space-6); padding: var(--space-6); }
   .rail { position: sticky; top: 24px; width: 88px; height: min(852px, calc(100vh - 48px)); flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0 16px; border-radius: 32px; }
   .rail .logo { margin-bottom: 14px; }
@@ -334,12 +311,10 @@
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
   .topbar, .tabbar { display: none; }
 
-  /* Sheet (mobile bottom sheet / desktop side sheet) */
   .scrim { position: absolute; inset: 0; z-index: 8; background: var(--glass-scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .sheet { position: relative; z-index: 9; }
   .grabber { width: 40px; height: 4px; border-radius: 2px; background: var(--border-highlight); margin: 0 auto 12px; }
 
-  /* ── Phone layout. Keep this block after the rules it overrides. ── */
   @media (width < 841px) {
     .orb { transform: scale(0.6); }
     .orb.teal { right: -260px; top: 260px; }
@@ -372,7 +347,6 @@
   }
 }
 
-/* A few prototype class names are also Tailwind utilities (`block`, `m-1`); these win over them. */
 @layer utilities {
   .btn.block { display: flex; }
   .grid-2.m-1, .grid-3.m-1 { margin: 0; }
@@ -384,7 +358,6 @@
   }
 }
 
-/* Opaque fills where the system asks for less transparency, or the browser cannot blur. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass-surface: var(--bg-canvas-2);

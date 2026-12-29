@@ -16,7 +16,6 @@ export const dynamic = 'force-dynamic'
 
 type CycleTotal = Awaited<ReturnType<typeof getCycleTotals>>[number]
 
-/** Makes the heading link cover its whole card. */
 const COVER = 'after:absolute after:inset-0 after:rounded-[inherit]'
 
 export default async function CyclesPage() {
@@ -122,7 +121,6 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
   const name = cycleName(cycle.label)
   const href = `/cycles/${cycle.cycleId}`
   const percent = collection?.dueCents ? Math.round((collection.paidCents / collection.dueCents) * 100) : 0
-  // An imported cycle has no payment rows, so there is nothing to settle on its page.
   const action = collection ? 'Settle up' : 'View cycle'
 
   return (
@@ -157,7 +155,6 @@ async function SettlingCard({ cycle, collection }: { cycle: CycleTotal; collecti
   )
 }
 
-/** "1 of 4 housemates paid · Priya requested · Leo not requested" */
 async function WhoOwes({ cycleId }: { cycleId: number }) {
   const [rows, mates, viewer] = await Promise.all([listPayments(cycleId), listHousemates(), getViewer()])
   const meId = viewer?.housemate?.id

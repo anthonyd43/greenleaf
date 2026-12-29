@@ -12,9 +12,7 @@ export type UtilityRowData = {
   id: number
   name: string
   splitMethod: 'even' | 'person_day'
-  /** Set for a personal utility, which its owner pays in full. */
   owner: string | null
-  /** The shared utility a personal one is metered inside. */
   deductFrom: string | null
   portalUrl: string | null
   fixedAmountCents: number | null

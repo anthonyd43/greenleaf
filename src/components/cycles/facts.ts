@@ -1,4 +1,3 @@
-// What the cycle screens say about a cycle's bills. Read only: the split engine does the money.
 import { isPersonalUtility } from '@/lib/cycle-total'
 import { labelToMonth } from '@/lib/cycle-month'
 import { formatMonth } from '@/lib/dates'
@@ -23,26 +22,18 @@ type BillRow = {
   }
 }
 
-/** A single-month label spelled out, e.g. 'Dec 2026' → 'December 2026'. Ranges stay as written. */
 export function cycleName(label: string): string {
   const month = /^[A-Za-z]+\.? \d{4}$/.test(label.trim()) ? labelToMonth(label) : null
   return month ? formatMonth(month) : label
 }
 
-/** 'December' for a single-month cycle, the whole label otherwise. */
 export function cycleShortName(label: string): string {
   const name = cycleName(label)
   return name === label && !/^[A-Za-z]+ \d{4}$/.test(name) ? name : name.split(' ')[0]
 }
 
-/**
- * Where personal (owner-pays) bills sit relative to the household total. A bill metered inside a
- * shared utility is already part of that total; one with no such bill in the cycle comes on top.
- * Mirrors the engine's choice of the largest shared bill to take it out of.
- */
 export function chargingBreakdown(rows: BillRow[]) {
   const confirmed = rows.filter(r => r.bill.status === 'confirmed')
-  /** billId of a shared bill → cents of personal bills inside it */
   const insideBill = new Map<number, number>()
   const metered: string[] = []
   const hosts = new Set<string>()
@@ -65,7 +56,6 @@ export function chargingBreakdown(rows: BillRow[]) {
   return { insideBill, metered: metered.sort(), hosts: [...hosts], onTop: onTop.sort(), onTopCents }
 }
 
-/** Bills that make finalize refuse: split by days home, but with no dates to count. */
 export function billsMissingUsage(rows: BillRow[]) {
   return rows.filter(
     ({ bill, utility }) =>
@@ -76,7 +66,6 @@ export function billsMissingUsage(rows: BillRow[]) {
   )
 }
 
-/** Days each housemate is logged away within `month` ('YYYY-MM'). Overlapping entries count once. */
 export function awayDaysInMonth(
   absences: { housemateId: number; startDate: string; endDate: string }[],
   month: string,

@@ -12,7 +12,6 @@ type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>
 const OK = <CircleCheck className="ic mt-px text-status-paid" />
 const WARN = <CircleAlert className="ic mt-px text-status-unpaid" />
 
-/** What was checked before finalizing, what finalizing does, and the button. */
 export async function FinalizeChecklist({ data }: { data: Breakdown }) {
   const { cycle, billRows, housemates } = data
   const confirmed = billRows.filter(r => r.bill.status === 'confirmed').length

@@ -16,7 +16,6 @@ import { CYCLE_STATUS } from '@/lib/status'
 
 export const dynamic = 'force-dynamic'
 
-/** 'Dec 2026' → 'December 2026'; a label with no month in it stays as it is. */
 function cycleName(label: string): string {
   const month = labelToMonth(label)
   return month ? formatMonth(month) : label
@@ -33,7 +32,6 @@ export default async function BillsPage({
   ])
 
   if (!open) {
-    // Newest first.
     const latest = cycles[0]
     return (
       <>

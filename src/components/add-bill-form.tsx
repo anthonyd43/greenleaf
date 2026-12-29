@@ -10,10 +10,8 @@ import { cycleUsageDefaults, labelToMonth, monthToLabel } from '@/lib/cycle-mont
 import type { LastAmount } from '@/lib/last-bill'
 import { formatCents, parseAmountToCents } from '@/lib/money'
 
-/** Matches the app's one breakpoint: below it the composer is a sheet, above it a side card. */
 const PHONE = '(width < 841px)'
 
-/** 'November 2026' → 'Nov 2026', so the last-amount hint fits its half of the phone sheet. */
 function shortLabel(label: string): string {
   const month = labelToMonth(label)
   return month ? monthToLabel(month) : label
@@ -26,18 +24,12 @@ type ComposerProps = {
   lastAmounts: Record<number, LastAmount>
 }
 
-/**
- * The bills list with its composer: always open beside the list on desktop, and a bottom
- * sheet behind an "Add bill" button on phone.
- */
 export function AddBillForm({
   defaultOpen,
   children,
   ...composer
 }: ComposerProps & {
-  /** Opens the phone sheet on arrival (`?add=1`). */
   defaultOpen: boolean
-  /** The list column. */
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)

@@ -3,7 +3,6 @@
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle } from 'lucide-react'
 
-/** A submit button that shows its form is being sent. Must be rendered inside the form. */
 export function SubmitButton({
   className,
   pendingLabel,

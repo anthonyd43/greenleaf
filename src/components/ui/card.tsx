@@ -14,7 +14,6 @@ export function Card({
   ...props
 }: React.ComponentProps<'div'> & {
   variant?: keyof typeof VARIANTS
-  /** No padding, for row lists and tables that run edge to edge. */
   flush?: boolean
 }) {
   return <div className={twMerge(VARIANTS[variant], flush && 'flush', className)} {...props} />

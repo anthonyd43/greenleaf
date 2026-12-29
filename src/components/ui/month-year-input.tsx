@@ -49,7 +49,6 @@ export function MonthYearInput({
           aria-label={`${label} month`}
           value={month}
           onChange={e => setMonth(e.target.value)}
-          // Half a month is not a month: once either part is filled in, both are needed.
           required={required || year !== ''}
           className="input"
         >

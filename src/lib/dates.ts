@@ -1,5 +1,3 @@
-// Dates for people, from ISO 'YYYY-MM-DD' strings. Pure string work, so no time zone can move a day.
-
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -27,19 +25,16 @@ function withYear(parts: Parts): string {
   return `${short(parts)}, ${parts.year}`
 }
 
-/** 'Dec 22' */
 export function formatDay(iso: string | null | undefined): string {
   const parts = parse(iso)
   return parts ? short(parts) : UNKNOWN
 }
 
-/** 'Dec 22, 2026' */
 export function formatDayWithYear(iso: string | null | undefined): string {
   const parts = parse(iso)
   return parts ? withYear(parts) : UNKNOWN
 }
 
-/** 'Dec 1 – 31', 'Nov 28 – Dec 27', or with both years when they differ. One day is just 'Dec 5'. */
 export function formatRange(start: string | null | undefined, end: string | null | undefined): string {
   const from = parse(start)
   const to = parse(end)
@@ -49,7 +44,6 @@ export function formatRange(start: string | null | undefined, end: string | null
   return from.day === to.day ? short(from) : `${short(from)} – ${to.day}`
 }
 
-/** 'YYYY-MM' → 'January 2027' */
 export function formatMonth(month: string | null | undefined): string {
   const parts = parse(month ? `${month}-01` : null)
   return parts ? `${MONTHS[parts.month - 1]} ${parts.year}` : UNKNOWN

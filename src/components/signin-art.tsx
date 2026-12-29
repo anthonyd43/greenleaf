@@ -1,6 +1,5 @@
 import { Badge } from '@/components/ui/badge'
 
-/** Decorative glass shapes around a sample share card. */
 export function SigninArt() {
   return (
     <div
