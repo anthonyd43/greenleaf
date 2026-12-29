@@ -55,14 +55,19 @@ export default async function SettingsPage() {
             })
             const billedIn = personalBills.find(b => b.ownerId === m.id)
             return (
-              <Card key={m.id} className="flex flex-col">
+              <Card key={m.id} className="flex flex-col gap-3.5">
+                <div className="hstack flex-wrap">
+                  <Avatar name={m.name} me={isViewer} />
+                  <h3 className="t-card min-w-0 flex-1 truncate">{first}</h3>
+                  <Badge variant={isViewer ? 'open' : 'neutral'}>{isViewer ? 'You' : 'Can sign in'}</Badge>
+                  {block === null && (
+                    <div className="has-[[data-confirming]]:basis-full">
+                      <RemoveHousemate id={m.id} first={first} openCycleName={openCycleName} />
+                    </div>
+                  )}
+                </div>
                 <SaveForm action={updateHousemate} saveLabel={`Save ${first}'s details`} className="flex flex-1 flex-col gap-3.5">
                   <input type="hidden" name="id" value={m.id} />
-                  <div className="hstack">
-                    <Avatar name={m.name} me={isViewer} />
-                    <h3 className="t-card min-w-0 flex-1 truncate">{first}</h3>
-                    <Badge variant={isViewer ? 'open' : 'neutral'}>{isViewer ? 'You' : 'Can sign in'}</Badge>
-                  </div>
                   <label className="field">
                     <span className="label">Name</span>
                     <input name="name" defaultValue={m.name} className="input w-full" required />
@@ -80,18 +85,13 @@ export default async function SettingsPage() {
                       <p className="help text-status-unpaid">Add a Venmo username so {first} can be sent payment requests</p>
                     )}
                   </div>
+                  {block === 'personal-bill-open' && billedIn && (
+                    <p className="help">
+                      {first} can’t be removed yet: they have a personal bill in {cycleName(billedIn.cycleLabel)}. Finalize
+                      that cycle or delete the bill first.
+                    </p>
+                  )}
                 </SaveForm>
-                {block === null && (
-                  <div className="mt-3 flex flex-col">
-                    <RemoveHousemate id={m.id} first={first} openCycleName={openCycleName} />
-                  </div>
-                )}
-                {block === 'personal-bill-open' && billedIn && (
-                  <p className="help mt-3">
-                    {first} has a personal bill in {cycleName(billedIn.cycleLabel)}. Finalize that cycle or delete the bill
-                    before removing {first}.
-                  </p>
-                )}
               </Card>
             )
           })}
