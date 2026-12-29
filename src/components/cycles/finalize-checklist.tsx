@@ -5,7 +5,7 @@ import { cycleShortName, labelToMonth } from '@/lib/cycle-month'
 import { listAbsences } from '@/lib/queries'
 import type { getCycleBreakdown } from '@/lib/queries'
 import { awayDaysInMonth, billsMissingUsage } from '@/components/cycles/facts'
-import { FinalizeButton } from '@/components/cycles/finalize-button'
+import { SubmitButton } from '@/components/ui/submit-button'
 
 type Breakdown = NonNullable<Awaited<ReturnType<typeof getCycleBreakdown>>>
 
@@ -67,7 +67,9 @@ export async function FinalizeChecklist({ data }: { data: Breakdown }) {
       </p>
       <form action={finalizeCycle} className="hstack">
         <input type="hidden" name="cycleId" value={cycle.id} />
-        <FinalizeButton blocked={missing.length > 0}>Finalize {short}</FinalizeButton>
+        <SubmitButton className="btn primary" pendingLabel="Finalizing…" disabled={missing.length > 0}>
+          Finalize {short}
+        </SubmitButton>
         <Link href="/cycles" className="btn ghost">Not yet</Link>
       </form>
     </section>

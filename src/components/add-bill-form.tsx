@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useFormStatus } from 'react-dom'
-import { LoaderCircle, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { createBill } from '@/lib/actions/bills'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { UtilityIcon } from '@/components/ui/utility-icon'
 import { UsagePeriodInput } from '@/components/ui/usage-period-input'
 import { cycleAbbreviation, cycleUsageDefaults } from '@/lib/cycle-month'
@@ -181,18 +181,8 @@ function Composer({ cycle, utilities, lastAmounts }: ComposerProps) {
         Split evenly, ignore absences
       </button>
 
-      <SubmitButton />
+      <SubmitButton className="btn primary block" pendingLabel="Adding…">Add bill</SubmitButton>
       <p role="status" className="t-cap c-2 num text-center empty:hidden">{added}</p>
     </form>
-  )
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus()
-  return (
-    <button type="submit" className="btn primary block" disabled={pending} aria-busy={pending}>
-      {pending && <LoaderCircle className="ic s16 animate-spin" />}
-      Add bill
-    </button>
   )
 }
