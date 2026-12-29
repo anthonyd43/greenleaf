@@ -1,8 +1,12 @@
+'use client'
+
 import Link from 'next/link'
+import { useActionState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { deleteBillAndLeave } from '@/components/bills/actions'
 import { ConfirmButton } from '@/components/confirm-button'
 import { Card } from '@/components/ui/card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { UsagePeriodInput } from '@/components/ui/usage-period-input'
 import { updateBill } from '@/lib/actions/bills'
 import { formatCents } from '@/lib/money'
@@ -22,10 +26,14 @@ export function EditBillForm({
     bill.usageStart && bill.usageEnd
       ? (rangeIsCalendarMonth(bill.usageStart, bill.usageEnd) ?? undefined)
       : undefined
+  const [, save, saving] = useActionState(async (_: null, formData: FormData) => {
+    await updateBill(formData)
+    return null
+  }, null)
 
   return (
     <Card flush role="region" aria-label="Bill details">
-      <form id={FORM_ID} action={updateBill} className="flex flex-col gap-4 p-5 max-rail:p-4">
+      <form id={FORM_ID} action={save} className="flex flex-col gap-4 p-5 max-rail:p-4">
         <input type="hidden" name="id" value={bill.id} />
         <input type="hidden" name="cycleId" value={bill.cycleId} />
 
@@ -107,7 +115,9 @@ export function EditBillForm({
         </ConfirmButton>
         <div className="hstack max-rail:flex-col-reverse max-rail:items-stretch">
           <Link href="/bills" className="btn glassy">Cancel</Link>
-          <button type="submit" form={FORM_ID} className="btn primary">Save changes</button>
+          <SubmitButton form={FORM_ID} className="btn primary" pendingLabel="Saving…" pending={saving}>
+            Save changes
+          </SubmitButton>
         </div>
       </div>
     </Card>
