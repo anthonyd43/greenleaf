@@ -118,20 +118,22 @@ Drive the UI in a browser. In the Claude desktop app that is the browser pane (`
 
 1. Open any page of the instance (signed out, it lands on `/signin`).
 2. Run `$V cookie --js` and execute the one line it prints in that tab (`javascript_tool`). Do not paste the value into replies or files.
-3. Navigate to `http://127.0.0.1:3210/`. The heading reads `Hello, Maya`.
+3. Navigate to `http://127.0.0.1:3210/`. The heading reads `December 2026` (the open cycle) and the sidebar shows `Maya Okafor`.
 
 `$V cookie --js --as jonah@example.test` signs in as another housemate. To see a page signed out, use a fresh tab before step 2 or delete the `authjs.session-token` cookie.
 
-**Find things by accessible name, not position.** `find` the name, click the returned ref, then read the result with `get_page_text` or `read_page`. Every control used in the feature recipes has a stable role and name, for example link `Add bill`, button `Finalize December`, button `Mark paid: Jonah`, button `Wednesday, December 2`.
+**Set the width.** The layout changes at 841px: below it the sidebar becomes a top bar and a floating tab bar, the Add a bill form becomes a sheet, and the Splits table becomes one disclosure per housemate. The browser pane can open narrower than that. The feature recipes were recorded at 1280px, so call `resize_window` with width 1280 and height 900 before driving, and `resize_window` with preset `desktop` when you finish.
+
+**Find things by accessible name, not position.** `find` the name, click the returned ref, then read the result with `get_page_text` or `read_page`. Every control used in the feature recipes has a stable role and name, for example link `Add bill`, button `Finalize December`, button `Mark paid: Jonah`, button `Wednesday, December 2`. `find` and `read_page` also return controls hidden at the current width, and refs go stale after a navigation or a save; `features/README.md` says how to handle both.
 
 **Routes**
 
 | Route | Screen |
 | --- | --- |
-| `/` | Overview: your share, unpaid dues from the last finalized cycle, bills this cycle, trends |
-| `/bills`, `/bills?add=1` | Bills of the open cycle, with the Add a bill panel |
+| `/` | Overview: your share, what needs attention (dues to collect, a cycle to finalize, a missing Venmo username), bills this cycle, household spending |
+| `/bills`, `/bills?add=1` | Bills of the open cycle, with the Add a bill form (beside the list at desktop width; `?add=1` opens it as a sheet when narrow) |
 | `/bills/<id>` | Edit one bill and see how it splits |
-| `/cycles` | All cycles; start the next cycle when none is open |
+| `/cycles` | Cycles that need settling, the current cycle, settled cycles; start the next cycle when none is open |
 | `/cycles/<id>` | One cycle: splits, finalize, settle up, reopen |
 | `/absences` | Calendar of days away, days home, trips |
 | `/settings` | Housemates, utilities, account and sign out |
@@ -171,8 +173,9 @@ Proof standards:
 - Capture the action and the resulting state, not only the final screen.
 - Verify the side effect with `$V sql` alongside what is visible, and confirm it from a second screen (a bill added on `/bills` also changes `/` and `/cycles/<id>`).
 - A map entry lists several entry points for a reason. Proving one does not prove the others; name the ones you skipped.
+- The app follows the system's light or dark setting. `shot` renders light unless you pass `--scheme dark`, so a picture does not depend on the machine; capture both when the change touches colour.
 - `shot` opens a fresh headless Chrome and shows saved state only. Unsaved form input and transient messages exist only in your browser tab; screenshot those there. Browser-pane screenshots stay in the conversation and are not written to disk.
-- In `shot` images from dev mode, the round `N` badge at the top right is Next's dev indicator, not part of the app; at desktop width it covers part of the header `Add bill` control. In narrow full-page shots the floating navigation bar is drawn once, 900px down, over whatever row is there.
+- In `shot` images from dev mode, the round `N` badge at the bottom left is Next's dev indicator, not part of the app; at desktop width it covers the avatar of the sidebar's `Account and sign out` link. In narrow full-page shots the floating navigation bar is drawn once, 900px down, over whatever row is there.
 
 What this harness does not exercise, so never report it as verified:
 
@@ -203,7 +206,7 @@ All commands are subcommands of the executable `.claude/skills/verify/bin/greenl
 | `$V doctor` | Read-only health check; prints `DRIVABLE <url>` or `NOT DRIVABLE` |
 | `$V cookie [--js] [--as EMAIL]` | Test session cookie for a seeded housemate; `--js` prints a line to run in the page |
 | `$V get PATH [--as EMAIL] [-o FILE]` | Fetch a signed-in page's HTML |
-| `$V shot PATH -o FILE.png [--as EMAIL] [--width N]` | Full-page screenshot of a signed-in page, through headless Chrome |
+| `$V shot PATH -o FILE.png [--as EMAIL] [--width N] [--scheme light\|dark]` | Full-page screenshot of a signed-in page, through headless Chrome; light unless `--scheme dark` |
 | `$V sql 'QUERY'` | Run SQL on the verification database, CSV out |
 | `$V logs [N]` | Last N lines of this instance's server log |
 | `$V evidence SLUG` | Create and print a timestamped evidence folder |
@@ -219,4 +222,6 @@ Environment: `VERIFY_APP_DIR`, `VERIFY_NAME`, `VERIFY_APP_PORT`, `VERIFY_PG_PORT
 
 Run end to end on 2026-12-28 on this Mac (macOS, Homebrew Postgres 16.14, Node 24, Next 16.4.6) at revision `7b1795a`: launch from nothing, doctor, the add-a-bill journey, evidence, cleanup, evidence still present. Also observed: a second instance from a temporary worktree, `serve --prod` beside a dev server of the same checkout, the refusal to start a second dev server, and `VERIFY_MONTH`.
 
-Not run: any other machine or operating system, driving through Claude in Chrome, and the steps marked `(unproven)` in the feature files. Keep the map current with `/maintain-verification-skill`.
+Re-driven on 2026-12-28 at revision `114d757`, after the Leaf redesign: all five feature files at 1280px in the browser pane, and `shot` in both colour schemes.
+
+Not run: the feature recipes in the narrow layout, any other machine or operating system, driving through Claude in Chrome, and the steps marked `(unproven)` in the feature files. Keep the map current with `/maintain-verification-skill`.

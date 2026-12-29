@@ -7,7 +7,8 @@
 #   greenleaf-verify doctor            read-only: is this instance worth driving?
 #   greenleaf-verify cookie [--js] [--as EMAIL]   test session cookie for a seeded housemate
 #   greenleaf-verify get PATH [--as EMAIL] [-o FILE]   fetch a signed-in page (read-only proof)
-#   greenleaf-verify shot PATH [-o FILE] [--as EMAIL] [--width N]   full-page PNG of a signed-in page
+#   greenleaf-verify shot PATH [-o FILE] [--as EMAIL] [--width N] [--scheme light|dark]
+#                                                                    full-page PNG of a signed-in page
 #   greenleaf-verify sql 'QUERY'       query the verification database (side-effect proof)
 #   greenleaf-verify logs [N]          last N lines (default 80) of this instance's server log
 #   greenleaf-verify evidence SLUG     create and print a folder for this run's proof
@@ -198,12 +199,13 @@ cmd_get() {
 }
 
 cmd_shot() {
-  [ $# -ge 1 ] || die "usage: shot PATH [-o FILE] [--as EMAIL] [--width N]"
-  local path="$1" who="$DEFAULT_USER" out="" width=1280; shift
-  while [ $# -gt 0 ]; do case "$1" in --as) who="$2"; shift ;; -o) out="$2"; shift ;; --width) width="$2"; shift ;; *) die "shot: unknown option $1" ;; esac; shift; done
+  [ $# -ge 1 ] || die "usage: shot PATH [-o FILE] [--as EMAIL] [--width N] [--scheme light|dark]"
+  local path="$1" who="$DEFAULT_USER" out="" width=1280 scheme=light; shift
+  while [ $# -gt 0 ]; do case "$1" in --as) who="$2"; shift ;; -o) out="$2"; shift ;; --width) width="$2"; shift ;; --scheme) scheme="$2"; shift ;; *) die "shot: unknown option $1" ;; esac; shift; done
   [[ "$path" == /* ]] || die "PATH must start with /"
   [ -n "$out" ] || die "shot: give -o FILE.png"
-  VERIFY_COOKIE="$COOKIE_NAME=$(cookie_value "$who")" node "$SKILL_DIR/lib/shot.mjs" "$BASE_URL$path" "$out" "$width"
+  [ "$scheme" = light ] || [ "$scheme" = dark ] || die "shot: --scheme is light or dark"
+  VERIFY_COOKIE="$COOKIE_NAME=$(cookie_value "$who")" node "$SKILL_DIR/lib/shot.mjs" "$BASE_URL$path" "$out" "$width" "$scheme"
 }
 
 cmd_sql() { [ $# -ge 1 ] || die "usage: sql 'QUERY'"; psql_db --csv -c "$1"; }
