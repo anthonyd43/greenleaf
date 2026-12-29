@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Card, CardHeader } from '@/components/ui/card'
+import { chargingHosts } from '@/components/cycles/facts'
 import { confirmBill } from '@/lib/actions/bills'
 import { isPersonalUtility } from '@/lib/cycle-total'
 import { formatCents } from '@/lib/money'
@@ -51,13 +52,9 @@ export function SplitPanel({
   const own = splits.filter(s => s.billId === billId && (!personal || s.housemateId === utility.ownerId))
   const sharesTotal = own.reduce((a, s) => a + s.amountCents, 0)
 
-  const charges = billRows.filter(
-    r => r.bill.status === 'confirmed' && r.utility.ownerId != null && r.utility.deductFromUtilityId === bill.utilityId,
-  ).reverse()
-  const deducted = !personal && charges.length > 0 && sharesTotal < bill.amountCents
-  const shared = deducted
-    ? bill.amountCents - charges.reduce((a, r) => a + r.bill.amountCents, 0)
-    : bill.amountCents
+  const hosts = chargingHosts(billRows)
+  const charges = billRows.filter(r => hosts.get(r.bill.id) === billId).reverse()
+  const shared = bill.amountCents - charges.reduce((a, r) => a + r.bill.amountCents, 0)
 
   const periodDays =
     bill.usageStart && bill.usageEnd ? inclusiveDays(bill.usageStart, bill.usageEnd) : null
@@ -66,7 +63,7 @@ export function SplitPanel({
 
   return panel(
     <>
-      {deducted && (
+      {charges.length > 0 && (
         <div className="well t-sm num rounded-(--radius-md) px-3.5 py-2.5">
           <div className="c-2">Charging comes out first:</div>
           <div>

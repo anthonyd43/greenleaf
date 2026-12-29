@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { awayDaysInMonth, billsMissingUsage, chargingBreakdown } from '@/components/cycles/facts'
+import { awayDaysInMonth, billsMissingUsage, chargingBreakdown, chargingHosts } from '@/components/cycles/facts'
 import { computeCycleSplits } from '@/lib/split/engine'
 
 function row(id: number, utilityId: number, amountCents: number, ownerId: number | null = null, deduct: number | null = null) {
@@ -24,6 +24,19 @@ describe('chargingBreakdown', () => {
 
   it('puts a personal bill on top when the cycle has nothing to take it out of', () => {
     expect(chargingBreakdown([row(3, 2, 2000, 7, 1)])).toMatchObject({ onTop: ['u2'], onTopCents: 2000, metered: [] })
+  })
+})
+
+describe('chargingHosts', () => {
+  it('puts every charging bill in the largest shared bill, and none in a smaller one', () => {
+    const rows = [row(1, 1, 5000), row(2, 1, 9000), row(3, 2, 2000, 7, 1), row(4, 3, 1000, 8, 1)]
+    expect([...chargingHosts(rows)]).toEqual([[3, 2], [4, 2]])
+  })
+
+  it('leaves out drafts on either side', () => {
+    const draft = (r: ReturnType<typeof row>) => ({ ...r, bill: { ...r.bill, status: 'draft' as const } })
+    expect([...chargingHosts([row(1, 1, 5000), draft(row(2, 1, 9000)), row(3, 2, 2000, 7, 1)])]).toEqual([[3, 1]])
+    expect(chargingHosts([row(1, 1, 5000), draft(row(3, 2, 2000, 7, 1))]).size).toBe(0)
   })
 })
 

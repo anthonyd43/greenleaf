@@ -1,5 +1,5 @@
 import { isPersonalUtility } from '@/lib/cycle-total'
-import { inclusiveDays } from '@/lib/split/engine'
+import { hostBills, inclusiveDays } from '@/lib/split/engine'
 import { monthToRange } from '@/lib/usage-period'
 
 type BillRow = {
@@ -20,23 +20,32 @@ type BillRow = {
   }
 }
 
+/** Personal bill id → id of the shared bill the engine takes it out of. Drafts are not split, so they are left out. */
+export function chargingHosts(rows: BillRow[]): Map<number, number> {
+  return hostBills(
+    rows
+      .filter(r => r.bill.status === 'confirmed')
+      .map(({ bill, utility }) => ({
+        ...bill, ownerId: utility.ownerId, deductFromUtilityId: utility.deductFromUtilityId,
+      })),
+  )
+}
+
 export function chargingBreakdown(rows: BillRow[]) {
-  const confirmed = rows.filter(r => r.bill.status === 'confirmed')
+  const hostIds = chargingHosts(rows)
   const insideBill = new Map<number, number>()
   const metered: string[] = []
   const hosts = new Set<string>()
   const onTop: string[] = []
   let onTopCents = 0
-  for (const { bill, utility } of confirmed.filter(r => isPersonalUtility(r.utility))) {
-    const targets = confirmed.filter(
-      r => r.bill.utilityId === utility.deductFromUtilityId && !isPersonalUtility(r.utility),
-    )
-    if (targets.length === 0) {
+  for (const { bill, utility } of rows) {
+    if (bill.status !== 'confirmed' || !isPersonalUtility(utility)) continue
+    const host = rows.find(r => r.bill.id === hostIds.get(bill.id))
+    if (!host) {
       onTop.push(utility.name)
       onTopCents += bill.amountCents
       continue
     }
-    const host = targets.reduce((a, b) => (b.bill.amountCents > a.bill.amountCents ? b : a))
     insideBill.set(host.bill.id, (insideBill.get(host.bill.id) ?? 0) + bill.amountCents)
     metered.push(utility.name)
     hosts.add(host.utility.name)
